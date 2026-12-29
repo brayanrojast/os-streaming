@@ -165,6 +165,8 @@ def avisos(v, estado, temp):
         poner("ambar", "Poco espacio para grabar", f"Quedan {libre / 1e9:.1f} GB, unos {int(libre / 34e6)} minutos.".replace(".", ",", 1), "discos")
     if temp and temp >= 85:
         poner("rojo" if temp >= 95 else "ambar", f"Equipo caliente: {temp} °C", "Despeja la ventilación; si sigue subiendo, el video irá a saltos.")
+    if (codificador() or {}).get("justo"):
+        poner("ambar", "Este equipo va justo para 1080p30", "Haz una prueba larga antes de salir al aire. Si la imagen va a saltos, usa menos cámaras.", "sistema")
     if estado.get("actualizacion_fallida"):
         poner("ambar", "Se volvió a la versión anterior", "La actualización no arrancó bien, así que el equipo regresó solo a la que funcionaba.", "sistema")
     return sorted(a, key=lambda x: x["nivel"] != "rojo")
@@ -176,12 +178,12 @@ def enlace_iphone(app, ip, camara, codif):
     if app == "larix":
         campos = [("conn[][url]", url), ("conn[][name]", f"OS Camara {camara}"), ("conn[][overwrite]", "on"),
                   ("conn[][mode]", "va"), ("conn[][srtmode]", "c"), ("conn[][srtlatency]", "250"),
-                  ("enc[vid][res]", "1280x720"), ("enc[vid][fps]", "30"), ("enc[vid][bitrate]", "4000"),
+                  ("enc[vid][res]", "1920x1080"), ("enc[vid][fps]", "30"), ("enc[vid][bitrate]", "6000"),
                   ("enc[vid][format]", "avc"), ("enc[vid][keyframe]", "2"), ("enc[vid][orientation]", "landscape")]
         return "larix://set/v1?" + "&".join(f"{k}={urllib.parse.quote(v, safe='')}" for k, v in campos)
     if app == "moblin":
         blob = {"streams": [{"name": f"OS Camara {camara}", "url": url, "selected": True, "video": {
-            "resolution": "1280x720", "fps": 30, "bitrate": 4000000, "codec": "H.264/AVC"}, "srt": {"latency": 250}}]}
+            "resolution": "1920x1080", "fps": 30, "bitrate": 6000000, "codec": "H.264/AVC"}, "srt": {"latency": 250}}]}
         return "moblin://?" + urllib.parse.quote(json.dumps(blob, separators=(",", ":")), safe="")
     return url
 

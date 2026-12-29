@@ -73,7 +73,7 @@ class Servicios(unittest.TestCase):
     def test_enlaces_iphone(self):
         import urllib.parse as u
         l = u.parse_qs(u.urlparse(panel.enlace_iphone("larix", "192.168.1.9", 2, None)).query)
-        self.assertEqual((l["conn[][url]"], l["enc[vid][res]"]), (["srt://192.168.1.9:9002"], ["1280x720"]))
+        self.assertEqual((l["conn[][url]"], l["enc[vid][res]"]), (["srt://192.168.1.9:9002"], ["1920x1080"]))
         m = json.loads(u.unquote(panel.enlace_iphone("moblin", "192.168.1.9", 4, None).split("?", 1)[1]))
         self.assertEqual(m["streams"][0]["url"], "srt://192.168.1.9:9004")
 

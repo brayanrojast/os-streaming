@@ -210,11 +210,17 @@ class Avisos(unittest.TestCase):
 class Codificador(unittest.TestCase):
     def test_decision(self):
         d = codificador.decidir
-        self.assertEqual(d(200, 100, 100, 100, 4, 3800)["alto"], 720)       # 4 GB: nunca 1080p
-        self.assertEqual(d(200, 100, 100, 100, 4, 7900)["alto"], 1080)
-        self.assertEqual((d(0, 0, 120, 120, 4, 3800)["codificador"], d(0, 0, 120, 120, 4, 3800)["preset"]), ("x264enc", "veryfast"))
-        self.assertEqual(d(0, 0, 30, 80, 2, 3800)["preset"], "ultrafast")
-        self.assertEqual(d(20, 0, 10, 20, 2, 2000)["alto"], 480)
+        self.assertEqual((d(200, {})["codificador"], d(200, {})["justo"], d(50, {})["justo"]), ("vah264enc", False, True))
+        self.assertEqual(d(0, {"veryfast": 120})["preset"], "veryfast")
+        self.assertEqual(d(20, {"veryfast": 60, "superfast": 95})["preset"], "superfast")
+        lento = d(0, {"veryfast": 10, "superfast": 15, "ultrafast": 20})
+        self.assertEqual((lento["codificador"], lento["preset"], lento["justo"]), ("x264enc", "ultrafast", True))
+        for p in (d(200, {}), d(0, {"veryfast": 120}), lento, d(0, {})):    # nunca baja de 1080p30
+            self.assertEqual((p["ancho"], p["alto"], p["fps"]), (1920, 1080, 30))
+
+    def test_aviso_si_va_justo(self):
+        with mock.patch.object(panel, "codificador", lambda: {"justo": True}):
+            self.assertEqual(Avisos.avisos(self), ["Este equipo va justo para 1080p30"])
 
 
 if __name__ == "__main__":

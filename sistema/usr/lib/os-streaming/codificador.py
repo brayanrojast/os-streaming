@@ -41,35 +41,34 @@ def medir(cadena, ancho, alto, cuadros, limite):
     return round(fps), "correcto"
 
 
-def decidir(va720, va1080, x264, ultra, nucleos, ram_mb):
-    """Perfil según lo medido. La mezcla también gasta CPU: 1080p solo con holgura de GPU, núcleos y RAM."""
-    if va720 >= 60:
-        if va1080 >= 90 and nucleos >= 4 and ram_mb >= 6000:
-            return dict(codificador="vah264enc", ancho=1920, alto=1080, fps=30, kbps=6000, preset="")
-        return dict(codificador="vah264enc", ancho=1280, alto=720, fps=30, kbps=4500, preset="")
-    if x264 >= 90:
-        return dict(codificador="x264enc", ancho=1280, alto=720, fps=30, kbps=4500, preset="veryfast")
-    if ultra >= 75:
-        return dict(codificador="x264enc", ancho=1280, alto=720, fps=30, kbps=4500, preset="ultrafast")
-    return dict(codificador="x264enc", ancho=854, alto=480, fps=30, kbps=2000, preset="ultrafast")
+ANCHO, ALTO, FPS, KBPS = 1920, 1080, 30, 6000   # Fijo a petición del dueño: nunca se baja la resolución
+
+
+def decidir(va, x264):
+    """Codificador según lo medido a 1080p. La calidad no cambia: si el equipo va justo, se avisa.
+    va: cuadros por segundo de la gráfica. x264: {ajuste: cuadros por segundo}, del mejor al más ligero."""
+    p = dict(ancho=ANCHO, alto=ALTO, fps=FPS, kbps=KBPS)
+    if va >= 45:
+        return dict(p, codificador="vah264enc", preset="", fps_medido=va, justo=va < 60)
+    # La mezcla y los iPhones también gastan procesador: hace falta el triple de lo que se emite
+    preset = next((k for k, v in x264.items() if v >= 90), "ultrafast")
+    return dict(p, codificador="x264enc", preset=preset, fps_medido=x264.get(preset, 0), justo=x264.get(preset, 0) < 90)
 
 
 def main():
-    detalle, va720, va1080 = {}, 0, 0
+    detalle, va, x264 = {}, 0, {}
     if list(pathlib.Path("/dev/dri").glob("renderD*")):
-        va720, detalle["vah264enc_720"] = medir("vah264enc bitrate=4500", 1280, 720, 120, 12)
-        if va720 >= 60:
-            va1080, detalle["vah264enc_1080"] = medir("vah264enc bitrate=6000", 1920, 1080, 120, 12)
+        va, detalle["vah264enc"] = medir(f"vah264enc bitrate={KBPS}", ANCHO, ALTO, 90, 12)
     else:
-        detalle["vah264enc_720"] = "este equipo no tiene aceleración de vídeo disponible"
-    x264, detalle["x264_veryfast"] = medir("x264enc speed-preset=veryfast tune=zerolatency bitrate=4500", 1280, 720, 90, 12)
-    ultra = x264
-    if x264 < 90:
-        ultra, detalle["x264_ultrafast"] = medir("x264enc speed-preset=ultrafast tune=zerolatency bitrate=4500", 1280, 720, 90, 12)
+        detalle["vah264enc"] = "este equipo no tiene aceleración de vídeo disponible"
+    if va < 45:
+        for ajuste in ("veryfast", "superfast", "ultrafast"):
+            x264[ajuste], detalle[f"x264_{ajuste}"] = medir(f"x264enc speed-preset={ajuste} tune=zerolatency bitrate={KBPS}", ANCHO, ALTO, 90, 12)
+            if x264[ajuste] >= 90:
+                break
     ram = int(re.search(r"MemTotal:\s+(\d+)", open("/proc/meminfo").read())[1]) // 1024
-    p = decidir(va720, va1080, x264, ultra, os.cpu_count() or 1, ram)
-    p.update(fps_medidos={"va720": va720, "va1080": va1080, "x264_veryfast": x264, "x264_ultrafast": ultra},
-             detalle=detalle, nucleos=os.cpu_count(), ram_mb=ram)
+    p = decidir(va, x264)
+    p.update(detalle=detalle, nucleos=os.cpu_count(), ram_mb=ram)
     (SALIDA / "codificador.json").write_text(json.dumps(p, ensure_ascii=False))
     (SALIDA / "codificador.env").write_text(
         f"OS_CODIFICADOR={p['codificador']}\nOS_ANCHO={p['ancho']}\nOS_ALTO={p['alto']}\nOS_FPS={p['fps']}\n"

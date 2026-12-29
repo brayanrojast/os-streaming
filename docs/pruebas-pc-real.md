@@ -33,7 +33,7 @@ desconectar el cable del disco de Mint durante las primeras pruebas.
 - [ ] Ajustes › Sistema muestra los grados en reposo: ____ °C.
 - [ ] Tras 15 minutos con dos iPhones: ____ °C (avisa a 85, preocupa a 95).
 
-## 6. Una hora con 2 iPhones a 720p30 (con la consola real)
+## 6. Una hora con 2 iPhones a 1080p30 (con la consola real)
 - [ ] iPhones en 5 GHz, cada uno con su código QR (cámaras 1 y 2), conectados al cargador.
 - [ ] Graba en un disco USB externo o en la USB con espacio guardado durante 60 minutos.
 - [ ] Cada 15 minutos anota procesador, temperatura y cortes: __ / __ / __ / __

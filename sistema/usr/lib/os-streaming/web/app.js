@@ -260,7 +260,7 @@ function iphones() {
   caja.append(h("div", { className: "fila" }, h("h1", { className: "crece" }, "Escanea un código con cada iPhone"),
     Object.entries(APPS).map(([k, t]) => h("button", { "aria-pressed": String(k === app), onclick: () => { app = k; abrir("iphones"); } }, t))), camaras,
   app === "srt"
-    ? h("p", { className: "tenue" }, `En tu app elige SRT, modo «caller», dirección ${R.ip}, el puerto de la cámara (9001 a 9004), 250 ms de latencia, H.264 a 1280×720 y 30 cuadros.`)
+    ? h("p", { className: "tenue" }, `En tu app elige SRT, modo «caller», dirección ${R.ip}, el puerto de la cámara (9001 a 9004), 250 ms de latencia, H.264 a 1920×1080 y 30 cuadros.`)
     : h("ol", { className: "pasos" }, [`Instala ${APPS[app]} en cada iPhone.`, "Conéctalo al mismo router que este equipo, en 5 GHz.",
       "Apunta al código con la cámara del iPhone y acepta la configuración.", "Pulsa transmitir. Usa un código distinto por iPhone."].map((t, i) => h("li", {}, h("b", {}, i + 1), t))));
   return caja;
@@ -297,8 +297,7 @@ const contenido = {
   sistema: async () => {
     const a = await orden("actualizacion"), c = R.codificador, error = h("p", { className: "error", role: "alert" });
     const actualizar = h("button", { onclick: () => accion(actualizar, error, async () => buscarActualizacion(), "Buscando…") }, "Buscar actualización en una memoria USB");
-    const medida = c && (c.codificador === "vah264enc" ? `Aceleración de video funcionando (${c.fps_medidos.va720} cuadros por segundo medidos a 720p)`
-      : `Sin aceleración de video: codifica el procesador (${Math.max(c.fps_medidos.x264_veryfast, c.fps_medidos.x264_ultrafast)} cuadros por segundo medidos a 720p)`);
+    const medida = c && `${c.codificador === "vah264enc" ? "Aceleración de video funcionando" : "Sin aceleración de video: codifica el procesador"} (${c.fps_medido} cuadros por segundo medidos a 1080p)`;
     return h("div", {}, h("div", { className: "bloque" }, h("h2", {}, "Este equipo"), h("div", { className: "lista" },
       h("div", { className: "fila" }, h("span", { className: "crece" }, "Versión de OS"), h("span", { className: "cifra" }, a.version)),
       h("div", { className: "fila" }, h("div", { className: "crece" }, "Codificador", h("small", {}, medida || "Comprobando…")), h("span", { className: "cifra" }, c ? `${c.alto}p${c.fps} · ${c.kbps} kbps` : "")),

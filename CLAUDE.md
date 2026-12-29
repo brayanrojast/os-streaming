@@ -43,6 +43,8 @@ sistema no sabe si hay emisión y **no** permite actualizar ni instalar. Debe de
 - Sin live-config: crearía un usuario con contraseña conocida.
 - **Codificador**: se codifica, decodifica y mira la imagen en cada arranque. `GST_VA_ALL_DRIVERS=1` porque GStreamer ignora por
   defecto el controlador i965, el único que sirve para Haswell.
+- **Siempre 1080p30** (petición del dueño, 2026-12-29): OS elige el codificador, nunca baja la resolución; si el equipo va justo, avisa.
+  Los QR piden 1080p30 a 6 Mbps a los iPhones.
 - Una consola colgada (sin responder) **no** se reinicia sola: podría cortar una emisión en curso. Una que se cierra, sí.
 - **Gráfica**: solo se usa con controladores i915, xe, amdgpu, radeon o nouveau; el resto dibuja por CPU. El latido del navegador sale
   de `requestAnimationFrame`: si la imagen se congela con el monitor encendido, se reinicia la pantalla sin gráfica (`/run/os-streaming/sin-gpu`).

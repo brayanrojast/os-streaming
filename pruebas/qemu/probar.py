@@ -150,7 +150,7 @@ setsid python3 /tmp/oye.py >/dev/null 2>&1 &""")
 
 def srt_real(v):
     """El mismo iPhone de mentira, pero lo recibe la consola real, que además debe medir la conexión."""
-    env = subprocess.Popen("ffmpeg -hide_banner -loglevel error -re -f lavfi -i testsrc2=s=1280x720:r=30 -f lavfi -i sine -t 45 -c:v libx264 -preset ultrafast -tune zerolatency -g 60 -b:v 3M -pix_fmt yuv420p -c:a aac "
+    env = subprocess.Popen("ffmpeg -hide_banner -loglevel error -re -f lavfi -i testsrc2=s=1920x1080:r=30 -f lavfi -i sine -t 45 -c:v libx264 -preset ultrafast -tune zerolatency -g 60 -b:v 6M -pix_fmt yuv420p -c:a aac "
                            "-f mpegts 'srt://127.0.0.1:19001?mode=caller&latency=250000'", shell=True)
     camara = lambda: json.loads(v.http("GET", "/api/estado", puerto=8800)[1])["camaras"][0]
     v.esperar("la consola ve la cámara 1", lambda: camara()["senal"], 30)
@@ -224,7 +224,7 @@ def audio(v):
 
 def grabar(v, nombre="local"):
     """Mezcla mínima y grabación con el codificador elegido, como usuario de la consola."""
-    v.sh(f". /run/os-codificador/codificador.env; cd /srv/videos; runuser -u consola -- gst-launch-1.0 -q -e videotestsrc num-buffers=150 ! video/x-raw,width=1280,height=720,framerate=30/1 ! $OS_CODIFICADOR ! h264parse ! "
+    v.sh(f". /run/os-codificador/codificador.env; cd /srv/videos; runuser -u consola -- gst-launch-1.0 -q -e videotestsrc num-buffers=150 ! video/x-raw,width=$OS_ANCHO,height=$OS_ALTO,framerate=$OS_FPS/1 ! $OS_CODIFICADOR ! h264parse ! "
          f"mp4mux ! filesink location=/srv/videos/{nombre}.mp4", 90)
     n = v.sh(f"ffprobe -v error -count_frames -show_entries stream=nb_read_frames -of csv=p=0 /srv/videos/{nombre}.mp4").strip(",")
     assert n == "150", n
@@ -240,6 +240,7 @@ def arranque_uefi():
     if not paso("UEFI con Secure Boot: panel y navegador en marcha", lambda: (v.listo(), v.sh("test -d /sys/firmware/efi && [ $(od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-*) = 1 ]"))): return registros(v)
     paso("asistente completo", lambda: asistente(v))
     paso("resolución 1920x1080", lambda: v.sh("true") or str(next(m for p in v.orden("pantallas")["pantallas"] for m in p["modos"] if m["actual"])["ancho"]))
+    paso("siempre 1080p30", lambda: v.sh(". /run/os-codificador/codificador.env; [ $OS_ANCHO/$OS_ALTO/$OS_FPS = 1920/1080/30 ]"))
     paso("codificador comprobado", lambda: v.sh("cat /run/os-codificador/codificador.env | tr '\\n' ' '"))
     paso("sonido", lambda: audio(v))
     paso("matar consola, navegador y Cage", lambda: matar_y_volver(v))

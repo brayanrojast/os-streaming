@@ -11,7 +11,7 @@ RuntimeDirectory=os-codificador
 RuntimeDirectoryPreserve=yes
 Environment=HOME=/run/os-codificador GST_VA_ALL_DRIVERS=1 GST_REGISTRY=/run/os-codificador/registro.bin
 ExecStart=/usr/bin/python3 -I /usr/lib/os-streaming/codificador.py
-TimeoutStartSec=60
+TimeoutStartSec=150
 NoNewPrivileges=yes
 ProtectSystem=strict
 PrivateTmp=yes

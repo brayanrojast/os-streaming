@@ -22,7 +22,7 @@ class P(BaseHTTPRequestHandler):
         if self.path == "/":
             return self.responder(200, "text/html", PAGINA.format(
                 codificador=html.escape(os.environ.get("OS_CODIFICADOR", "sin comprobar")),
-                alto=html.escape(os.environ.get("OS_ALTO", "720")), videos=html.escape(VIDEOS)))
+                alto=html.escape(os.environ.get("OS_ALTO", "1080")), videos=html.escape(VIDEOS)))
         self.responder(404, "text/plain", "")
 
     def responder(self, codigo, tipo, texto):
