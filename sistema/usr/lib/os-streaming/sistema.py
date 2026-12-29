@@ -100,7 +100,9 @@ def reiniciar_consola(datos):
     return {}
 
 
-def reiniciar_pantalla(_=None):
+def reiniciar_pantalla(d=None):
+    if (d or {}).get("sin_gpu") is True:
+        comun.escribir(pathlib.Path("/run/os-streaming/sin-gpu"), "", 0o644)
     ejecutar("systemctl", "--no-block", "restart", "os-pantalla.service")
     return {}
 

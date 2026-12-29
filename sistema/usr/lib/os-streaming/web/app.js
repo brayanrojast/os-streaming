@@ -466,6 +466,7 @@ async function ciclo() {
     else if (vista === "iphones" && ipAnterior !== R.ip) abrir("iphones");
     ipAnterior = R.ip;
     pintar();
+    await new Promise(requestAnimationFrame);   // solo late si la pantalla sigue presentando cuadros
     await pedir("/api/latido", {});
   } catch { /* el panel se está reiniciando: se vuelve a intentar */ }
   setTimeout(ciclo, 2500);

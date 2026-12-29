@@ -41,6 +41,11 @@ sistema no sabe si hay emisión y **no** permite actualizar ni instalar. Debe de
 - **Codificador**: se codifica, decodifica y mira la imagen en cada arranque. `GST_VA_ALL_DRIVERS=1` porque GStreamer ignora por
   defecto el controlador i965, el único que sirve para Haswell.
 - Una consola colgada (sin responder) **no** se reinicia sola: podría cortar una emisión en curso. Una que se cierra, sí.
+- **Gráfica**: solo se usa con controladores i915, xe, amdgpu, radeon o nouveau; el resto dibuja por CPU. El latido del navegador sale
+  de `requestAnimationFrame`: si la imagen se congela con el monitor encendido, se reinicia la pantalla sin gráfica (`/run/os-streaming/sin-gpu`).
+- **QEMU no prueba el camino con gráfica real**: sus tarjetas virtuales dibujan por CPU. Eso solo se comprueba en un PC.
+- GRUB: en BIOS hay que cargar `part_gpt` y `ext2` a mano; con Secure Boot, la fuente se pide por nombre y se quita `fs.lst`.
+- `gh release create --target` falla con 403 si los workflows cambiaron después de ese commit: no usarlo.
 - Las luces de cámara salen de contadores del firewall, sin depender de la consola.
 - El agente de pruebas entra por credenciales SMBIOS de QEMU: la ISO no lleva ninguna puerta de depuración.
 

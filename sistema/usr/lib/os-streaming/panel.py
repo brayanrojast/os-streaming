@@ -42,7 +42,7 @@ class Vigia(threading.Thread):
         self.red, self.discos, self.consola = {}, {}, {"responde": False, "ocupada": None}
         self.paquetes, self.camaras = None, [{"activa": False, "vista": 0, "corte": 0} for _ in range(4)]
         self.latido, self.sin_consola, self.cpu, self._antes = 0, time.monotonic(), 0, None
-        self.nueva_pantalla = False
+        self.nueva_pantalla, self.desde = False, time.monotonic()
 
     def run(self):
         n = 0
@@ -93,11 +93,26 @@ class Vigia(threading.Thread):
         if self.nueva_pantalla:
             self.nueva_pantalla = False
             pedir("pantallas_reaplicar", tiempo=20)
-        # Página colgada: el proceso sigue vivo pero nadie late. systemd no lo vería.
-        if self.latido and ahora - self.latido > 60:
-            self.latido = 0
-            print("La pantalla dejó de responder: se reinicia.", flush=True)
-            pedir("reiniciar_pantalla", tiempo=10)
+        # Imagen congelada: el proceso sigue vivo pero no presenta cuadros. systemd no lo vería. Al reiniciarla se deja de
+        # usar la gráfica, que es la causa probable. La consola va aparte: ni la grabación ni la emisión se cortan.
+        # El latido solo llega si se dibuja, así que con el monitor apagado o desconectado no dice nada.
+        if not monitor():
+            self.desde = ahora; self.latido = self.latido and ahora
+        elif ahora - (self.latido or self.desde) > (60 if self.latido else 120):
+            self.latido, self.desde = 0, ahora
+            print("La pantalla dejó de responder: se reinicia sin usar la gráfica.", flush=True)
+            pedir("reiniciar_pantalla", {"sin_gpu": True}, tiempo=10)
+
+
+def monitor():
+    """¿Hay algún monitor conectado y encendido por el sistema?"""
+    for r in glob.glob("/sys/class/drm/card*-*/status"):
+        try:
+            if open(r).read().strip() == "connected" and open(os.path.dirname(r) + "/enabled").read().strip() == "enabled":
+                return True
+        except OSError:
+            pass
+    return False
 
 
 def temperatura():

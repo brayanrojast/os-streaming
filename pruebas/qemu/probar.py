@@ -276,9 +276,15 @@ def pantalla_1366():
     v = VM("p1366", [usb(8)], res=(1366, 768))
     if not paso("arranque a 1366x768", v.listo): return registros(v)
     def responde():
-        v.ver("español usas", t=60); time.sleep(3); n = viva(v, "tab"); assert n == 5, f"solo {n} imágenes distintas en 5 pulsaciones: la pantalla se congeló"
+        v.ver("español usas", t=60); time.sleep(12); n = viva(v, "tab"); assert n == 5, f"solo {n} imágenes distintas en 5 pulsaciones: la pantalla se congeló"
     paso("la imagen sigue al teclado", responde)
     paso("asistente completo a 1366x768", lambda: asistente(v))
+    def congelada():
+        """Se detiene el navegador sin cerrarlo: el proceso sigue vivo, pero no dibuja."""
+        a = v.sh("pgrep -o -u pantalla chromium"); v.sh("pkill -STOP -u pantalla chromium")
+        v.esperar("reinicio por imagen congelada", lambda: (b := v.sh("pgrep -o -u pantalla chromium || true")) and b != a, 110, 3)
+        v.sh("test -e /run/os-streaming/sin-gpu"); v.ver("Consola de prueba", t=60)
+    paso("detecta la imagen congelada y se recupera", congelada)
     registros(v); v.cerrar()
 
 
