@@ -342,8 +342,9 @@ def instalacion():
 def actualizacion():
     raiz = pathlib.Path(__file__).resolve().parents[2]; g = T / "paquete"; g.mkdir(exist_ok=True)
     m = json.loads(next(ISO.parent.glob("*.manifiesto.json")).read_text()); assert next(ISO.parent.glob("*.firma")).stat().st_size == 64
+    suma = cmd(f"sha256sum {ISO}").split()[0]
     for ver, firmar in (("0.9.1", True), ("0.9.2", False)):
-        x = {**m, "version": ver, "iso": "nueva.iso"}; (g / f"os-streaming-{ver}.manifiesto.json").write_text(json.dumps(x))
+        x = {**m, "version": ver, "iso": "nueva.iso", "iso_sha256": suma}; (g / f"os-streaming-{ver}.manifiesto.json").write_text(json.dumps(x))
         cmd(f"{raiz}/live/firmar.sh {g}/os-streaming-{ver}.manifiesto.json {g}/os-streaming-{ver}.firma")
         if not firmar:   # cambiado después de firmar
             x["archivos"]["vmlinuz"] = "0" * 64; (g / f"os-streaming-{ver}.manifiesto.json").write_text(json.dumps(x))
@@ -374,7 +375,7 @@ def actualizacion():
         e = tarea()["error"]; v.sh("pkill -f '[d]ate >>'; sleep 1; rm /srv/videos/grabando.mkv"); assert e and ("canceló" in e or "en curso" in e), e
     paso("empezar a grabar cancela la actualización", interrumpida)
     def instalar():
-        t = (poner(), tarea())[1]; assert not t["error"], t["error"]; v.reiniciar(); v.listo(); assert ranura() == "a", ranura()
+        t = (poner(), tarea())[1]; assert not t["error"], t["error"]; v.reiniciar(); v.listo(); assert ranura() == "a", ranura() + " · " + estado_grub(v)
         v.ver("Consola de prueba"); v.esperar("versión confirmada", lambda: v.sh("systemctl show -p Result,ActiveState,ExecMainExitTimestampMonotonic os-confirmar") and "pendiente=0" in v.sh("mkdir -p /tmp/s; mount -o ro /dev/disk/by-label/OS-USB-SIS /tmp/s 2>/dev/null || mount --bind /run/live/medium /tmp/s; cat /tmp/s/arranque/grubenv; umount /tmp/s"), 200, 5)
     if paso("actualiza, arranca la ranura nueva y la confirma", instalar):
         def volver():
@@ -387,6 +388,10 @@ def actualizacion():
             assert ranura() == "iso", ranura(); v.esperar("aviso", lambda: any("versión anterior" in a["titulo"] for a in v.resumen()["avisos"]), 200, 5)
         paso("si la nueva no se confirma, vuelve sola", sola)
     paso("disco interno intacto", lambda: intacto(v, 1)); registros(v); v.cerrar()
+
+
+def estado_grub(v):
+    return v.sh("mkdir -p /tmp/g; mount -o ro /dev/disk/by-label/OS-USB-SIS /tmp/g && { grep -a = /tmp/g/arranque/grubenv | tr '\\n' ' '; ls -l /tmp/g/ranuras/*; umount /tmp/g; }; cat /proc/cmdline; sfdisk -d /dev/disk/by-id/usb-*0:0 2>/dev/null | head -20", revisar=False)
 
 
 def registros(v):
