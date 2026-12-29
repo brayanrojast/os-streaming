@@ -46,7 +46,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           V=$(cat VERSION); B="borrador-$V-$GITHUB_RUN_ID"
-          gh release create "$B" --draft --target "$GITHUB_SHA" --title "OS $V (en pruebas)" --notes "Pruebas en curso." salida/os-streaming-*
+          gh release create "$B" --draft --title "OS $V (en pruebas)" --notes "Pruebas en curso." salida/os-streaming-*
           echo "borrador=$B" >> "$GITHUB_OUTPUT"
   probar:
     needs: construir
