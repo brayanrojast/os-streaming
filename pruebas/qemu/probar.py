@@ -48,7 +48,7 @@ def mirar_arranque(v):
         if b == previa: r.unlink(); v.fotos -= 1
         else:
             previa = b; vistos += 1
-            texto += " " + re.sub(r"bdsdxe: (loading|starting|failed)", "", v.texto(r))   # eso lo escribe el firmware de QEMU
+            texto += " " + re.sub(r"bdsdxe: (loading|starting|failed)|seabios \(version \S+\)?", "", v.texto(r))   # eso lo escribe el firmware de QEMU
         time.sleep(0.7)
     for _ in range(6):
         r = v.foto("arranque-fin"); texto += " " + v.texto(r); time.sleep(1.5)
