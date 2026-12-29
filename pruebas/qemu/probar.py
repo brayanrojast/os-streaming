@@ -242,19 +242,32 @@ def viva(v, nombre):
     return len(set(fotos))
 
 
+CUADROS = """python3 - <<'X'
+import re,time
+v=[]
+for _ in range(60):
+    t=open('/sys/kernel/debug/dri/%s/state'%__import__('os').path.basename(__import__('glob').glob('/sys/class/drm/card?')[0])[4:]).read()
+    v.append(re.search(r'fb=(\\d+)',t).group(1)); time.sleep(.1)
+print(sum(x!=y for x,y in zip(v,v[1:])),'cambios de cuadro,',len(set(v)),'memorias')
+X"""
+
+
 def diagnostico_gpu():
-    """Qué pieza se congela cuando la tarjeta dice ser GPU. Cambia el arranque de la pantalla dentro de la propia máquina."""
-    for gl in (False, True):
+    """¿Se congela OS o solo la captura? Se mira desde dentro si se siguen presentando cuadros al pulsar teclas."""
+    import threading
+    for nombre, res, gl in (("vga", (1368, 768), False), ("virtio", (1366, 768), False), ("virgl", (1366, 768), True)):
         try:
-            v = VM(f"gpu{int(gl)}", [usb(8)], res=(1366, 768), gl=gl); v.listo()
+            v = VM(f"gpu-{nombre}", [usb(8)], res=res, gl=gl); v.listo()
         except (SystemExit, AssertionError, OSError) as e:
-            print("no arranca con gl =", gl, repr(e)[:300], (pathlib.Path(f"/tmp/vm-gpu{int(gl)}") / "qemu.txt").read_text()[-600:], flush=True); continue
-        print("== 3D emulado:", gl, v.sh("ls /dev/dri; dmesg | grep -i 'virgl\\|virtio_gpu' | head -5"), flush=True)
-        for n, (cage, crom) in enumerate((("", ""), ("export WLR_RENDERER=pixman", "--disable-gpu"), ("", "--disable-gpu"), ("export WLR_RENDERER=pixman", ""), ("export WLR_DRM_NO_ATOMIC=1", ""))):
-            v.sh(f"""cd /usr/lib/os-streaming; for a in pantalla navegador; do [ -f /tmp/$a.sh ] || cp $a.sh /tmp/; cp /tmp/$a.sh .; done
-sed -i 's|^/usr/bin/cage -d|{cage or ":"}\\n/usr/bin/cage -D -d|' pantalla.sh; sed -i 's|^extra=$|extra="{crom} --enable-logging=stderr"|' navegador.sh; echo 0 > /run/pantalla-hogar/fallos; systemctl restart os-pantalla; sleep 9""", 40)
-            print(f"   [{cage or 'normal'} | {crom or 'normal'}] imágenes distintas:", viva(v, f"v{n}"), "de 5", flush=True)
-            print("      " + v.sh("journalctl -b -u os-pantalla --no-pager -o cat _SYSTEMD_INVOCATION_ID=$(systemctl show -p InvocationID --value os-pantalla) | grep -iE 'GL renderer|GL vendor|software|creating .*renderer|error|fail|swiftshader|dmabuf|atomic' | sort -u | cut -c1-190 | head -16", revisar=False).replace("\n", "\n      "), flush=True)
+            print("no arranca", nombre, repr(e)[:500], flush=True); continue
+        time.sleep(12); print("==", nombre, v.sh("ls /dev/dri | tr '\\n' ' '; dmesg | grep -i 'features: ' | cut -c1-120"), flush=True)
+        for variante, cage, crom in (("tal como sale", None, None), ("pixman y sin GPU", "WLR_RENDERER=pixman", "--disable-gpu"), ("detallado", "OS_NADA=1", "--enable-logging=stderr")):
+            if cage:
+                v.sh("cd /usr/lib/os-streaming; for a in pantalla navegador; do [ -f /tmp/$a.sh ] || cp $a.sh /tmp/; cat /tmp/$a.sh > $a.sh; done; "
+                     f"sed -i 's|^/usr/bin/cage -d|{cage} /usr/bin/cage -D -d|' pantalla.sh; sed -i 's|^extra=$|extra={crom}|' navegador.sh; systemctl restart os-pantalla; sleep 14", 40)
+            r = {}; h = threading.Thread(target=lambda: [time.sleep(.6) or v.tecla("tab") for _ in range(8)]); h.start(); r = v.sh(CUADROS, 30, False); h.join()
+            print(f"   [{variante}] desde dentro: {r} · capturas distintas: {viva(v, 'gpu')} de 5", flush=True)
+            print("      " + v.sh("systemctl is-active os-pantalla; pgrep -c chromium; journalctl -b -u os-pantalla --no-pager -o cat --since '-40s' | grep -viE 'bind|global|mode|dbus' | cut -c1-170 | tail -22", revisar=False).replace("\n", "\n      "), flush=True)
         v.cerrar()
 
 
