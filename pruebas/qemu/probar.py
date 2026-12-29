@@ -260,7 +260,15 @@ setsid python3 /tmp/teclas.py >/dev/null 2>&1 &"""); time.sleep(1.5); v.tecla("r
             v.sh("chvt 2; sleep 1; chvt 1; sleep 3", revisar=False); v.foto("tras-cambiar-consola"); print("  tras cambiar de consola:", v.texto()[:200], flush=True)
         assert a != d, "la pantalla no cambió al pulsar Enter"
     paso("la pantalla responde al teclado", responde)
+    paso("asistente completo a 1366x768", lambda: (v.ver("es tu teclado"), terminar_asistente(v)))
     registros(v); v.cerrar()
+
+
+def terminar_asistente(v):
+    """Sigue desde el paso en que esté."""
+    for frase in ("Dónde estás", "Conecta la red", "Prueba el sonido", "guardas las grabaciones"):
+        v.tecla("ret"); v.ver(frase, t=30); v.foto("p1366-paso"); time.sleep(1)
+    v.tecla("ret"); v.ver("Consola de prueba", t=60)
 
 
 def crear_espacio(v):
@@ -294,8 +302,7 @@ def instalacion():
     paso("asistente", lambda: asistente(v))
     def abrir():
         v.clic("Ajustes"); v.clic("Sistema"); v.ver("Este equipo")
-        for _ in range(4): v.tecla("tab")
-        v.qmp("input-send-event", events=[{"type": "btn", "data": {"button": "wheel-down", "down": d}} for _ in range(12) for d in (True, False)]); time.sleep(1)
+        v.bajar()
         v.clic("Instalar en un disco", ultimo=True); v.ver("DISCOUNO", "Linux Mint 22", "Elegir")
     def cancelar():
         abrir(); v.foto("elegir-disco"); v.clic("Elegir"); v.ver("Primera confirmación"); v.escribir("BORRAR"); v.foto("primera"); v.tecla("ret")

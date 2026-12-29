@@ -1,5 +1,5 @@
 """Una máquina virtual con la ISO tal como se publica: pantalla, teclado, ratón, red y contador de escrituras."""
-import base64, json, os, pathlib, queue, re, shlex, shutil, socket, subprocess, threading, time, unicodedata
+import base64, difflib, json, os, pathlib, queue, re, shlex, shutil, socket, subprocess, threading, time, unicodedata
 from PIL import Image, ImageOps
 
 AQUI = pathlib.Path(__file__).resolve().parent
@@ -184,11 +184,16 @@ class VM:
 
     def clic(self, frase, t=30, ultimo=False):
         meta = llano(frase).split()
+        limpio = lambda x: re.sub(r"[^\w]", "", x)
         def f():
-            p = self.leer(); h = []
-            for i in range(len(p)):
-                g = p[i:i + len(meta)]
-                if [re.sub(r"[^\w]", "", a[0]) for a in g] == [re.sub(r"[^\w]", "", m) for m in meta] and len({a[5] for a in g}) == 1:
+            p = [a for a in self.leer() if limpio(a[0])]; h = []
+            for a in p:     # palabras seguidas en el mismo renglón, según su posición y no según los bloques del OCR
+                g = [a]
+                for m in meta[1:]:
+                    u = g[-1]; c = [b for b in p if b[5][0] == a[5][0] and abs(b[2] + b[4] / 2 - u[2] - u[4] / 2) < 9 and -3 < b[1] - u[1] - u[3] < 22]
+                    if not c: break
+                    g.append(min(c, key=lambda b: b[1]))
+                if len(g) == len(meta) and difflib.SequenceMatcher(None, "".join(limpio(x[0]) for x in g), "".join(map(limpio, meta))).ratio() > 0.87:
                     h.append(((g[0][1] + g[-1][1] + g[-1][3]) // 2, g[0][2] + g[0][4] // 2))
             return h and (max(h, key=lambda c: c[1]) if ultimo else h[0])
         x, y = self.esperar(f"botón «{frase}»", f, t, 1.5)
@@ -198,6 +203,13 @@ class VM:
         for abajo in (True, False):
             self.qmp("input-send-event", events=[{"type": "btn", "data": {"button": "left", "down": abajo}}]); time.sleep(0.1)
         time.sleep(0.6 * LENTO)
+
+    def bajar(self):
+        """Rueda del ratón sobre el contenido, no sobre el menú lateral."""
+        self.qmp("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": v}} for a, v in (("x", 20000), ("y", 20000))]); time.sleep(0.3)
+        for _ in range(15):
+            for d in (True, False): self.qmp("input-send-event", events=[{"type": "btn", "data": {"button": "wheel-down", "down": d}}])
+        time.sleep(1.2)
 
     def tecla(self, *k):
         self.qmp("send-key", keys=[{"type": "qcode", "data": x} for x in k]); time.sleep(0.12)
