@@ -48,7 +48,7 @@ def mirar_arranque(v):
         if b == previa: r.unlink(); v.fotos -= 1
         else:
             previa = b; vistos += 1
-            texto += " " + re.sub(r"bdsdxe: (loading|starting|failed)|seabios \(version \S+\)?", "", v.texto(r))   # eso lo escribe el firmware de QEMU
+            texto += " " + re.sub(r"bdsdxe: (loading|starting|failed)|\(version [\d.]+-debian-\S+", "", v.texto(r))   # eso lo escribe el firmware de QEMU
         time.sleep(0.7)
     for _ in range(6):
         r = v.foto("arranque-fin"); texto += " " + v.texto(r); time.sleep(1.5)
@@ -64,7 +64,7 @@ def real(v):
 
 
 def ver_consola(v, t=40):
-    v.ver("Previo Programa" if real(v) else "Consola de prueba", t=t)
+    v.ver("Recuadro" if real(v) else "Consola de prueba", t=t)     # ese botón solo sale cuando la página ya recibió datos
 
 
 def proceso_consola(v):
@@ -126,7 +126,7 @@ setsid python3 /tmp/oye.py >/dev/null 2>&1 &""")
         assert not d, f"el puerto TCP {p} respondió desde fuera"
     v.sh("pkill -f '[h]ttp.server'")
     if real(v):
-        v.sh("systemctl start os-consola"); v.esperar("consola de vuelta", lambda: v.http("GET", "/salud", puerto=8800)[0] == 200, 60)
+        v.sh("systemctl start os-consola"); v.esperar("consola de vuelta", lambda: v.http("GET", "/salud", puerto=8800)[0] == 200, 60); ver_consola(v, 60)
     # Usuarios y permisos
     v.sh("! ls /usr/sbin/sshd /usr/bin/sudo 2>/dev/null"); assert v.sh("awk -F: '$2 !~ /^[!*]/' /etc/shadow | wc -l") == "0"
     ps = {l.split()[0] for l in v.sh(f"ps -eo user:20,args | grep -E 'chromium|cage|{proceso_consola(v)}|panel.py' | grep -v grep").splitlines()}
@@ -373,7 +373,8 @@ def instalacion():
         time.sleep(3); return intacto(v, 1) + " y " + intacto(v, 2)
     paso("cancelar no modifica nada", cancelar)
     def instalar():
-        abrir(); v.clic("Elegir"); v.ver("Primera confirmación"); v.escribir("BORRAR"); v.tecla("ret"); v.ver("Última confirmación")
+        # El orden de los discos cambia entre arranques: se elige por su nombre
+        abrir(); v.clic("Elegir", junto="DISCOUNO"); v.ver("Primera confirmación"); v.escribir("BORRAR"); v.tecla("ret"); v.ver("Última confirmación", "DISCOUNO")
         v.escribir("ATA DISCOUNO"); v.foto("confirmado"); v.tecla("ret"); v.ver("Instalando OS", t=60); v.foto("instalando"); v.ver("está instalado", t=600); v.foto("instalado")
         assert v.escrituras(1) > 0; return "solo se escribió en el disco elegido; " + intacto(v, 2)
     if not paso("instalar con doble confirmación escrita", instalar): return registros(v)

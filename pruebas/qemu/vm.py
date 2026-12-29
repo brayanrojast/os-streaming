@@ -165,13 +165,15 @@ class VM:
     def leer(self, ruta=None):
         """Palabras visibles con su posición (OCR). Se lee en claro y en negativo: hay teclas encendidas y apagadas."""
         ruta = ruta or self.foto("lectura"); im = Image.open(ruta).convert("L"); im = im.resize((im.width * 2, im.height * 2), Image.LANCZOS); todo = []
-        for k, x in enumerate((im, ImageOps.invert(im))):
+        # Las pestañas de arriba se leen además aparte y más grandes: entre tanto texto, el OCR se las salta
+        barra = im.crop((0, 0, im.width // 2, max(92, im.height // 20))); barra = barra.resize((barra.width * 3 // 2, barra.height * 3 // 2), Image.LANCZOS)
+        for k, x, e, modo in ((2, barra, 3, "7"), (0, im, 2, "11"), (1, ImageOps.invert(im), 2, "11")):
             f = self.t / f"o{k}.png"; x.save(f)
-            r = subprocess.run(["tesseract", str(f), "-", "-l", "spa", "--psm", "11", "tsv"], capture_output=True, text=True).stdout
+            r = subprocess.run(["tesseract", str(f), "-", "-l", "spa", "--psm", modo, "tsv"], capture_output=True, text=True).stdout
             for l in r.splitlines()[1:]:
                 c = l.split("\t")
                 if len(c) == 12 and c[11].strip():
-                    todo.append((llano(c[11]), int(c[6]) // 2, int(c[7]) // 2, int(c[8]) // 2, int(c[9]) // 2, (k, c[2], c[3], c[4])))
+                    todo.append((llano(c[11]), int(c[6]) // e, int(c[7]) // e, int(c[8]) // e, int(c[9]) // e, (k, c[2], c[3], c[4])))
         return todo
 
     def texto(self, ruta=None):
@@ -182,11 +184,14 @@ class VM:
             x = self.texto(); return all(llano(w) in x for fr in frases for w in fr.split())
         return self.esperar(f"en pantalla: {frases}", f, t, 1.5)
 
-    def clic(self, frase, t=30, ultimo=False):
+    def clic(self, frase, t=30, ultimo=False, junto=None):
         meta = llano(frase).split()
         limpio = lambda x: re.sub(r"[^\w]", "", x)
         def f():
             p = [a for a in self.leer() if limpio(a[0])]; h = []
+            if junto:   # el botón que está a la altura de ese texto
+                y = next((a[2] for a in p if limpio(a[0]) == llano(junto)), None)
+                if y is None: return None
             for a in p:     # palabras seguidas en el mismo renglón, según su posición y no según los bloques del OCR
                 g = [a]
                 for m in meta[1:]:
@@ -195,7 +200,7 @@ class VM:
                     g.append(min(c, key=lambda b: b[1]))
                 if len(g) == len(meta) and difflib.SequenceMatcher(None, "".join(limpio(x[0]) for x in g), "".join(map(limpio, meta))).ratio() > (0.87 if len(meta) > 1 else 0.999):
                     h.append(((g[0][1] + g[-1][1] + g[-1][3]) // 2, g[0][2] + g[0][4] // 2))
-            return h and (max(h, key=lambda c: c[1]) if ultimo else h[0])
+            return h and (min(h, key=lambda c: abs(c[1] - y)) if junto else max(h, key=lambda c: c[1]) if ultimo else h[0])
         x, y = self.esperar(f"botón «{frase}»", f, t, 1.5)
         im = Image.open(sorted(CAPTURAS.glob(f"{self.nombre}-*"))[-1])
         pos = [{"type": "abs", "data": {"axis": a, "value": int(v * 32767 / m)}} for a, v, m in (("x", x, im.width), ("y", y, im.height))]
