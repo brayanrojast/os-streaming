@@ -8,7 +8,7 @@ Abre Etcher, elige la ISO, elige la USB y pulsa Flash. Si macOS dice que no pued
 ## Con la Terminal
 1. Comprueba la descarga (tiene que decir `OK`):
    ```
-   cd ~/Downloads && shasum -a 256 -c os-streaming-0.1.0.iso.sha256
+   cd ~/Downloads && shasum -a 256 -c os-streaming-VERSION.iso.sha256
    ```
 2. Conecta la USB y busca su número, por ejemplo `disk4`. Comprueba el tamaño: tiene que decir `external, physical`.
    ```
@@ -17,6 +17,6 @@ Abre Etcher, elige la ISO, elige la USB y pulsa Flash. Si macOS dice que no pued
 3. Cambia `N` por ese número en las dos órdenes. Un número equivocado borra otro disco.
    ```
    diskutil unmountDisk /dev/diskN
-   sudo dd if=os-streaming-0.1.0.iso of=/dev/rdiskN bs=4m status=progress
+   sudo dd if=os-streaming-VERSION.iso of=/dev/rdiskN bs=4m status=progress
    ```
 4. Al terminar: `diskutil eject /dev/diskN`. Si macOS ofrece «Inicializar» el disco, elige «Ignorar».

@@ -41,7 +41,7 @@ desconectar el cable del disco de Mint durante las primeras pruebas.
 - [ ] La grabación abre completa en otro equipo.
 - [ ] Desconecta un iPhone 10 segundos: avisa y vuelve solo.
 
-La consola provisional no mezcla ni graba: este punto queda pendiente hasta integrar la real.
+Este punto necesita la edición Colombia (0.2.0 o posterior): la consola provisional de la 0.1.0 no mezcla ni graba.
 
 ## 7. Después, en Mint
 - [ ] Mint arranca normal. Si anotaste los valores del punto 0, «Mount count» solo sube por el propio arranque de Mint.
