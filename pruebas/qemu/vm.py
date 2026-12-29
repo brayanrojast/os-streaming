@@ -22,16 +22,16 @@ def llano(t):
 
 
 class VM:
-    def __init__(self, nombre, discos, uefi=False, seguro=False, red=True, res=(1368, 768), audio=False):
+    def __init__(self, nombre, discos, uefi=False, seguro=False, red=True, res=(1368, 768), audio=False, gl=False):
         self.nombre, self.t = nombre, pathlib.Path(f"/tmp/vm-{nombre}")
         shutil.rmtree(self.t, ignore_errors=True); self.t.mkdir()
         CAPTURAS.mkdir(parents=True, exist_ok=True)
         self.n, self.res, self.respuestas, self.fotos = 0, res, queue.Queue(), 0
         cred = lambda k, v: f"io.systemd.credential.binary:{k}={base64.b64encode(v.encode()).decode()}"
         orden = ["qemu-system-x86_64", "-machine", f"q35,smbios-entry-point-type=64,smm={'on' if seguro else 'off'},accel={'kvm' if KVM else 'tcg'}",
-                 "-cpu", "host" if KVM else "max", "-m", "4096", "-smp", "2", "-display", "none", "-vga", "none",
+                 "-cpu", "host" if KVM else "max", "-m", "4096", "-smp", "2", "-display", "egl-headless" if gl else "none", "-vga", "none",
                  # La VGA de QEMU recorta el ancho a múltiplos de 8 y a 1366 deja la imagen inclinada
-                 "-device", f"virtio-vga,edid=on,xres={res[0]},yres={res[1]}" if res[0] % 8 else f"VGA,edid=on,xres={res[0]},yres={res[1]},vgamem_mb=32", "-device", "qemu-xhci,id=x", "-device", "usb-tablet,bus=x.0", "-device", "usb-kbd,bus=x.0",
+                 "-device", f"virtio-vga{'-gl' if gl else ''},edid=on,xres={res[0]},yres={res[1]}" if res[0] % 8 else f"VGA,edid=on,xres={res[0]},yres={res[1]},vgamem_mb=32", "-device", "qemu-xhci,id=x", "-device", "usb-tablet,bus=x.0", "-device", "usb-kbd,bus=x.0",
                  "-qmp", f"unix:{self.t}/qmp,server=on,wait=off", "-serial", f"file:{self.t}/serie.txt",
                  "-device", "virtio-serial-pci", "-chardev", f"socket,id=ag,path={self.t}/ag,server=on,wait=off", "-device", "virtserialport,chardev=ag,name=os.prueba"]
         for i, (k, v) in enumerate((("agente", (AQUI / "agente.py").read_text()), ("systemd.extra-unit.prueba.service", UNIDAD),
@@ -193,7 +193,7 @@ class VM:
                     u = g[-1]; c = [b for b in p if b[5][0] == a[5][0] and abs(b[2] + b[4] / 2 - u[2] - u[4] / 2) < 9 and -3 < b[1] - u[1] - u[3] < 22]
                     if not c: break
                     g.append(min(c, key=lambda b: b[1]))
-                if len(g) == len(meta) and difflib.SequenceMatcher(None, "".join(limpio(x[0]) for x in g), "".join(map(limpio, meta))).ratio() > 0.87:
+                if len(g) == len(meta) and difflib.SequenceMatcher(None, "".join(limpio(x[0]) for x in g), "".join(map(limpio, meta))).ratio() > (0.87 if len(meta) > 1 else 0.999):
                     h.append(((g[0][1] + g[-1][1] + g[-1][3]) // 2, g[0][2] + g[0][4] // 2))
             return h and (max(h, key=lambda c: c[1]) if ultimo else h[0])
         x, y = self.esperar(f"botón «{frase}»", f, t, 1.5)

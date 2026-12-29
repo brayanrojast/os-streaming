@@ -235,40 +235,38 @@ def arranque_bios():
     registros(v); paso("apagado limpio", v.apagar)
 
 
+def viva(v, nombre):
+    """¿La imagen sigue al teclado? Cinco tabuladores deben dar cinco imágenes distintas."""
+    fotos = []
+    for _ in range(5): v.tecla("tab"); time.sleep(1.2); fotos.append(v.foto(nombre).read_bytes())
+    return len(set(fotos))
+
+
+def diagnostico_gpu():
+    """Qué pieza se congela cuando la tarjeta dice ser GPU. Cambia el arranque de la pantalla dentro de la propia máquina."""
+    for gl in (False, True):
+        try:
+            v = VM(f"gpu{int(gl)}", [usb(8)], res=(1366, 768), gl=gl); v.listo()
+        except (SystemExit, AssertionError, OSError) as e:
+            print("no arranca con gl =", gl, repr(e)[:300], (pathlib.Path(f"/tmp/vm-gpu{int(gl)}") / "qemu.txt").read_text()[-600:], flush=True); continue
+        print("== 3D emulado:", gl, v.sh("ls /dev/dri; dmesg | grep -i 'virgl\\|virtio_gpu' | head -5"), flush=True)
+        for n, (cage, crom) in enumerate((("", ""), ("export WLR_RENDERER=pixman", "--disable-gpu"), ("", "--disable-gpu"), ("export WLR_RENDERER=pixman", ""), ("export WLR_DRM_NO_ATOMIC=1", ""))):
+            v.sh(f"""cd /usr/lib/os-streaming; for a in pantalla navegador; do [ -f /tmp/$a.sh ] || cp $a.sh /tmp/; cp /tmp/$a.sh .; done
+sed -i 's|^/usr/bin/cage -d|{cage or ":"}\\n/usr/bin/cage -D -d|' pantalla.sh; sed -i 's|^extra=$|extra="{crom} --enable-logging=stderr"|' navegador.sh; echo 0 > /run/pantalla-hogar/fallos; systemctl restart os-pantalla; sleep 9""", 40)
+            print(f"   [{cage or 'normal'} | {crom or 'normal'}] imágenes distintas:", viva(v, f"v{n}"), "de 5", flush=True)
+            print("      " + v.sh("journalctl -b -u os-pantalla --no-pager -o cat _SYSTEMD_INVOCATION_ID=$(systemctl show -p InvocationID --value os-pantalla) | grep -iE 'GL renderer|GL vendor|software|creating .*renderer|error|fail|swiftshader|dmabuf|atomic' | sort -u | cut -c1-190 | head -16", revisar=False).replace("\n", "\n      "), flush=True)
+        v.cerrar()
+
+
 def pantalla_1366():
     """La resolución exacta de los portátiles baratos, con la tarjeta virtio (la VGA de QEMU no la admite)."""
     v = VM("p1366", [usb(8)], res=(1366, 768))
     if not paso("arranque a 1366x768", v.listo): return registros(v)
     def responde():
-        v.ver("español usas", t=60); time.sleep(2); a = v.foto("antes").read_bytes()
-        v.sh("""cat > /tmp/teclas.py <<'X'
-import glob,os,select,struct,time
-f={os.open(e,os.O_RDONLY|os.O_NONBLOCK):e for e in glob.glob('/dev/input/event*')};n=[];t=time.time()+5
-while time.time()<t:
-    for d in select.select(list(f),[],[],.5)[0]:
-        b=os.read(d,2400)
-        for i in range(0,len(b),24):
-            _,_,k,c,x=struct.unpack('llHHi',b[i:i+24])
-            if k==1: n.append((f[d],c,x))
-open('/tmp/teclas','w').write(str(n))
-X
-setsid python3 /tmp/teclas.py >/dev/null 2>&1 &"""); time.sleep(1.5); v.tecla("ret"); time.sleep(6)
-        d = v.foto("despues").read_bytes()
-        print("  teclas en el núcleo:", v.sh("cat /tmp/teclas"), "· cambió la imagen:", a != d, flush=True)
-        print("  Cage:", v.sh("journalctl -b -u os-pantalla --no-pager | tail -25; ls -l /dev/dri; cat /sys/kernel/debug/dri/0/state 2>/dev/null | head -30", revisar=False)[-3500:], flush=True)
-        if a == d:
-            v.sh("chvt 2; sleep 1; chvt 1; sleep 3", revisar=False); v.foto("tras-cambiar-consola"); print("  tras cambiar de consola:", v.texto()[:200], flush=True)
-        assert a != d, "la pantalla no cambió al pulsar Enter"
-    paso("la pantalla responde al teclado", responde)
-    paso("asistente completo a 1366x768", lambda: (v.ver("es tu teclado"), terminar_asistente(v)))
+        v.ver("español usas", t=60); time.sleep(3); n = viva(v, "tab"); assert n == 5, f"solo {n} imágenes distintas en 5 pulsaciones: la pantalla se congeló"
+    paso("la imagen sigue al teclado", responde)
+    paso("asistente completo a 1366x768", lambda: asistente(v))
     registros(v); v.cerrar()
-
-
-def terminar_asistente(v):
-    """Sigue desde el paso en que esté."""
-    for frase in ("Dónde estás", "Conecta la red", "Prueba el sonido", "guardas las grabaciones"):
-        v.tecla("ret"); v.ver(frase, t=30); v.foto("p1366-paso"); time.sleep(1)
-    v.tecla("ret"); v.ver("Consola de prueba", t=60)
 
 
 def crear_espacio(v):
@@ -386,6 +384,6 @@ def registros(v):
 
 
 print("KVM:", KVM, "· ISO:", ISO.stat().st_size, "bytes", flush=True)
-{"pantalla-1366": pantalla_1366, "arranque-uefi": arranque_uefi, "arranque-bios": arranque_bios, "persistencia": persistencia, "instalacion": instalacion, "actualizacion": actualizacion}[sys.argv[1]]()
+{"gpu": diagnostico_gpu, "pantalla-1366": pantalla_1366, "arranque-uefi": arranque_uefi, "arranque-bios": arranque_bios, "persistencia": persistencia, "instalacion": instalacion, "actualizacion": actualizacion}[sys.argv[1]]()
 mal = [n for ok, n in resultados if not ok]
 print(f"\n{sys.argv[1]}: {len(resultados) - len(mal)} de {len(resultados)} comprobaciones correctas"); sys.exit(bool(mal))

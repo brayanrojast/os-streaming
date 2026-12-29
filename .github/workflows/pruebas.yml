@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { escenario: [pantalla-1366, arranque-uefi, arranque-bios, persistencia, instalacion, actualizacion] }
+      matrix: { escenario: ["${{ inputs.escenario == 'gpu' && 'gpu' || 'pantalla-1366' }}", arranque-uefi, arranque-bios, persistencia, instalacion, actualizacion] }
     steps:
       - uses: actions/checkout@v4
         if: ${{ !inputs.escenario || inputs.escenario == matrix.escenario }}
@@ -31,6 +31,7 @@ jobs:
             xorriso -osirrox on -indev vieja.iso -extract /boot/grub/unicode.pf2 u.pf2 2>/dev/null
             xorriso -indev vieja.iso -outdev "$i" -boot_image any replay -map grub.cfg /boot/grub/grub.cfg -map u.pf2 /boot/grub/fonts/unicode.pf2 -rm_r /boot/grub/x86_64-efi/fs.lst -- 2>&1 | tail -4; rm vieja.iso
           fi
+          if [ ${{ matrix.escenario }} = gpu ]; then sudo apt-get install -qy qemu-system-modules-opengl libegl1 libgl1-mesa-dri linux-modules-extra-$(uname -r) >/dev/null || true; sudo modprobe vgem || true; ls -l /dev/dri || true; sudo chmod 666 /dev/dri/* || true; fi
           python3 pruebas/qemu/probar.py ${{ matrix.escenario }} iso/*.iso
       - uses: actions/upload-artifact@v4
         if: ${{ always() && (!inputs.escenario || inputs.escenario == matrix.escenario) }}
