@@ -28,7 +28,7 @@ sistema no sabe si hay emisión y **no** permite actualizar ni instalar. Debe de
 - `el-poderoso-obs-mac` es público desde el 2026-12-29: la deploy key (`CONSOLA_DEPLOY_KEY`) ya no hace falta.
 - De la consola se copian solo los archivos del commit fijado (nunca su carpeta: tiene claves y temporales sin seguimiento).
 - El 2026-12-29 el dueño autorizó publicar en este repositorio público una ISO con el código de la consola y el material de la edición Colombia.
-  Ese día dio también 5 construcciones completas más, para esa edición (las 5 de la v0.1.0 están gastadas). Usadas: 0.
+  Ese día dio también 5 construcciones completas más, para esa edición (las 5 de la v0.1.0 están gastadas). Usadas: 1.
 - La clave de YouTube de prueba (`secretos/youtube.clave`) la comparte el otro Claude: preguntarle antes de cada uso y avisarle al terminar.
   Se emite solo con `herramientas/probar-youtube.py`; nunca poner la clave en argumentos, registros ni GitHub.
 
