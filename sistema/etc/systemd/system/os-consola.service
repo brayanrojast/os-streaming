@@ -12,12 +12,14 @@ Environment=OBS_DATOS=/var/lib/os-streaming/consola OBS_VIDEOS=/srv/videos
 Environment=GST_VA_ALL_DRIVERS=1 PYTHONDONTWRITEBYTECODE=1
 EnvironmentFile=-/run/os-codificador/codificador.env
 EnvironmentFile=-/run/os-streaming/entorno
-ExecStart=/opt/consola/iniciar-linux.sh
+# Opciones de la edición y aviso a la consola de que la abre el panel de OS (lo escribe construir.sh)
+EnvironmentFile=-/usr/lib/os-streaming/consola.env
+ExecStart=/opt/consola/iniciar-linux.sh $CONSOLA_OPCIONES
 Restart=always
 RestartSec=1
-# Al detenerse le da tiempo de cerrar bien la grabación
+# Al detenerse le da tiempo de cerrar la grabación y pasarla a MP4
 KillMode=mixed
-TimeoutStopSec=20
+TimeoutStopSec=180
 # Las claves de transmisión quedan con permisos 600
 UMask=0077
 # Si falta memoria, se cierra antes el navegador que la transmisión

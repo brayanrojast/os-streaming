@@ -24,8 +24,9 @@ sistema no sabe si hay emisión y **no** permite actualizar ni instalar. Debe de
 
 ## Ediciones y clave de YouTube
 - `ediciones/colombia`: solo colores del sistema (panel, logo, arranque). Las escenas, rótulos, mosca y cortinillas van en la consola
-  (`--edicion colombia`, SRT desde UDP 9100: habrá que abrir esos puertos en vez de 9001-9004). No duplicarlas aquí.
-- Las imágenes, videos y nombres de esa edición no se suben a este repositorio público sin permiso expreso del dueño.
+  (`--edicion colombia`). No duplicarlas aquí. Se arranca con `--puerto-srt 9001`: el firewall sigue abriendo solo 9001-9004.
+- De la consola se copian solo los archivos del commit fijado (nunca su carpeta: tiene claves y temporales sin seguimiento).
+- El 2026-12-29 el dueño autorizó publicar en este repositorio público una ISO con el código de la consola y el material de la edición Colombia.
 - La clave de YouTube de prueba (`secretos/youtube.clave`) la comparte el otro Claude: preguntarle antes de cada uso y avisarle al terminar.
   Se emite solo con `herramientas/probar-youtube.py`; nunca poner la clave en argumentos, registros ni GitHub.
 

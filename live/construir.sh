@@ -10,7 +10,7 @@ EDICION=${EDICION:-} E=$RAIZ/ediciones/${EDICION:-ninguna}   # vacío = edición
 [ -z "$EDICION" ] || [ -f "$E/colores.sed" ] || { echo "No existe la edición $EDICION" >&2; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -qy --no-install-recommends live-build librsvg2-bin openssl jq cpio xz-utils squashfs-tools xorriso ca-certificates fonts-b612
+apt-get install -qy --no-install-recommends live-build librsvg2-bin openssl jq cpio xz-utils squashfs-tools xorriso ca-certificates fonts-b612 gcc libc6-dev
 
 mkdir -p "$OBRA" "$SALIDA"; cd "$OBRA"
 lb config --mode debian --distribution trixie --architectures amd64 \
@@ -31,7 +31,10 @@ cp "$RAIZ"/live/ganchos/*.hook.* config/hooks/normal/; chmod +x config/hooks/nor
 I=config/includes.chroot_after_packages
 cp -a "$RAIZ/sistema/." $I/
 mkdir -p $I/usr/share/os-streaming   # git no guarda carpetas vacías
-mkdir -p $I/opt/consola; cp -a "$CONSOLA/." $I/opt/consola/; rm -rf $I/opt/consola/.git
+mkdir -p $I/opt/consola; cp -a "$CONSOLA/." $I/opt/consola/; rm -rf $I/opt/consola/{.git,.github,mac,pruebas}
+if [ -x $I/opt/consola/tools/compilar_mezcla.sh ]; then ( cd $I/opt/consola && tools/compilar_mezcla.sh && test -s poderoso/_mezcla.so ); fi
+# Siempre en 9001-9004, que es lo único que abre el firewall
+{ echo OS_PANEL=1; if [ -d $I/opt/consola/poderoso ]; then echo "CONSOLA_OPCIONES=${EDICION:+--edicion $EDICION }--puerto-srt 9001"; fi; } > $I/usr/lib/os-streaming/consola.env
 echo "$V" > $I/usr/lib/os-streaming/version
 cp "$RAIZ/actualizacion.pub" $I/usr/lib/os-streaming/actualizacion.pub
 

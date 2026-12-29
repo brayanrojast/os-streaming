@@ -62,6 +62,12 @@ gstreamer1.0-gl
 python3
 python3-gi
 python3-gst-1.0
+python3-numpy
+python3-pil
+python3-lz4
+python3-segno
+glib-networking
+xdg-user-dirs
 gir1.2-gst-plugins-base-1.0
 gir1.2-gst-plugins-bad-1.0
 ffmpeg
