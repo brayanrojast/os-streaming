@@ -1,5 +1,5 @@
 """Rutas, estado guardado y utilidades compartidas."""
-import json, os, pathlib, subprocess, time, urllib.request
+import json, os, pathlib, subprocess, time, urllib.error, urllib.request
 
 ESTADO = pathlib.Path(os.environ.get("OS_ESTADO", "/var/lib/os-streaming"))
 CORRE = pathlib.Path(os.environ.get("OS_CORRE", "/run/os-streaming"))
@@ -87,7 +87,11 @@ def actividad():
     """Qué está haciendo la consola. 'ocupada' es True, False o None (no se puede saber)."""
     r = {"responde": False, "transmitiendo": None, "grabando": None, "camaras": None}
     try:
-        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(SALUD, timeout=2) as x:
+        try:
+            x = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(SALUD, timeout=2)
+        except urllib.error.HTTPError as e:   # un 503 también dice si está transmitiendo
+            x = e
+        with x:
             r["responde"] = x.status == 200
             try:
                 d = json.loads(x.read(65536))

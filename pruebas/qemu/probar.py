@@ -57,32 +57,48 @@ def mirar_arranque(v):
     return f"{vistos} imágenes distintas, sin texto técnico"
 
 
+def real(v):
+    """¿La imagen lleva la consola de verdad o la provisional?"""
+    if not hasattr(v, "consola_real"): v.consola_real = v.sh("test -d /opt/consola/poderoso && echo si || echo no") == "si"
+    return v.consola_real
+
+
+def ver_consola(v, t=40):
+    v.ver("Previo Programa" if real(v) else "Consola de prueba", t=t)
+
+
+def proceso_consola(v):
+    return "poderoso.--puerto" if real(v) else "servidor.py"
+
+
 def asistente(v, t=60):
     """Todo con la tecla Enter, como lo haría alguien con prisa."""
     for i, frase in enumerate(("español usas", "es tu teclado", "Dónde estás", "Conecta la red", "Prueba el sonido", "guardas las grabaciones")):
         v.ver(frase, t=t); v.foto(f"asistente-{i + 1}"); time.sleep(1); v.tecla("ret")
-    v.ver("Consola de prueba", t=60); v.foto("consola")
+    ver_consola(v, 60); v.foto("consola")
     assert v.resumen()["asistente"] is True
 
 
 def matar_y_volver(v):
     pid = lambda u, p: v.sh(f"pgrep -o -u {u} -f {p} || true")
-    a = pid("consola", "servidor.py"); assert a; v.sh(f"kill -9 {a}")
-    v.esperar("consola de vuelta", lambda: (b := pid("consola", "servidor.py")) and b != a and v.http("GET", "/salud", puerto=8800)[0] == 200, 20)
+    pc = proceso_consola(v); a = pid("consola", pc); assert a; v.sh(f"kill -9 {a}")
+    v.esperar("consola de vuelta", lambda: (b := pid("consola", pc)) and b != a and v.http("GET", "/salud", puerto=8800)[0] == 200, 60 if real(v) else 20)
     for proceso in ("/usr/lib/chromium/chromium", "/usr/bin/cage"):
         a = pid("pantalla", proceso) or v.sh("pgrep -o -u pantalla chromium"); v.sh(f"kill -9 {a}")
         v.esperar(f"{proceso} de vuelta", lambda: (b := pid("pantalla", proceso)) and b != a, 40); time.sleep(8)
-        v.esperar("latido del navegador", lambda: json.loads(v.http("GET", "/salud")[1])["pantalla"], 60); v.ver("Consola de prueba", t=60)
+        v.esperar("latido del navegador", lambda: json.loads(v.http("GET", "/salud")[1])["pantalla"], 60); ver_consola(v, 60)
     v.foto("tras-matar-todo")
 
 
 def seguridad(v):
     abiertos = v.sh("ss -H -lntu")
-    fuera = [l for l in abiertos.splitlines() if not re.search(r"\s(127\.0\.0\.\d+(%lo)?|\[::1\]):\d+\s", l)]
+    camaras = r"|^udp\s.*\s0\.0\.0\.0:900[1-4]\s" if real(v) else ""     # la consola real espera ahí a los iPhones
+    fuera = [l for l in abiertos.splitlines() if not re.search(r"\s(127\.0\.0\.\d+(%lo)?|\[::1\]):\d+\s" + camaras, l)]
     assert not fuera, f"escuchan fuera de 127.0.0.1: {fuera}"
     assert "8800" in abiertos and "8801" in abiertos
     # Desde fuera: solo pasan 9001-9004 UDP
     v.sh("nft list ruleset | grep -q 'policy drop'")
+    if real(v): v.sh("systemctl stop os-consola", 200)     # libera 9001-9004 para el oyente de la prueba
     v.sh("""cat > /tmp/oye.py <<'X'
 import select,socket,sys,time
 s={}
@@ -109,16 +125,18 @@ setsid python3 /tmp/oye.py >/dev/null 2>&1 &""")
             d = b""
         assert not d, f"el puerto TCP {p} respondió desde fuera"
     v.sh("pkill -f '[h]ttp.server'")
+    if real(v):
+        v.sh("systemctl start os-consola"); v.esperar("consola de vuelta", lambda: v.http("GET", "/salud", puerto=8800)[0] == 200, 60)
     # Usuarios y permisos
     v.sh("! ls /usr/sbin/sshd /usr/bin/sudo 2>/dev/null"); assert v.sh("awk -F: '$2 !~ /^[!*]/' /etc/shadow | wc -l") == "0"
-    ps = {l.split()[0] for l in v.sh("ps -eo user:20,args | grep -E 'chromium|cage|servidor.py|panel.py' | grep -v grep").splitlines()}
+    ps = {l.split()[0] for l in v.sh(f"ps -eo user:20,args | grep -E 'chromium|cage|{proceso_consola(v)}|panel.py' | grep -v grep").splitlines()}
     assert ps == {"pantalla", "consola", "panel"}, ps
     como = lambda u, o: v.sh(f"runuser -u {u} -- sh -c {shlex.quote(o)}; echo =$?", revisar=False).splitlines()[-1]
     toca = "python3 -c \"import socket;socket.socket(socket.AF_UNIX).connect('/run/os-streaming/admin.sock')\""
     assert como("panel", toca) == "=0" and como("consola", toca) != "=0" and como("pantalla", toca) != "=0"
     assert como("pantalla", "ls /var/lib/os-streaming/consola") != "=0", "el navegador puede leer los datos de la consola"
     assert como("consola", "echo x > /usr/lib/os-streaming/x") != "=0"
-    pid = v.sh("pgrep -o -u consola -f servidor.py"); assert v.sh(f"grep -i ^umask /proc/{pid}/status").split()[-1] == "0077"
+    pid = v.sh(f"pgrep -o -u consola -f {proceso_consola(v)}"); assert v.sh(f"grep -i ^umask /proc/{pid}/status").split()[-1] == "0077"
     assert v.sh("stat -c %a%U /var/lib/os-streaming/consola") == "700consola"
     assert v.sh(f"grep CapEff /proc/{pid}/status").split()[-1].strip("0") == ""
     # Otra página no puede dar órdenes
@@ -130,8 +148,22 @@ setsid python3 /tmp/oye.py >/dev/null 2>&1 &""")
     assert v.sh("systemctl --failed --plain --no-legend") == "", v.sh("systemctl --failed --plain --no-legend")
 
 
+def srt_real(v):
+    """El mismo iPhone de mentira, pero lo recibe la consola real, que además debe medir la conexión."""
+    env = subprocess.Popen("ffmpeg -hide_banner -loglevel error -re -f lavfi -i testsrc2=s=1280x720:r=30 -f lavfi -i sine -t 45 -c:v libx264 -preset ultrafast -tune zerolatency -g 60 -b:v 3M -pix_fmt yuv420p -c:a aac "
+                           "-f mpegts 'srt://127.0.0.1:19001?mode=caller&latency=250000'", shell=True)
+    camara = lambda: json.loads(v.http("GET", "/api/estado", puerto=8800)[1])["camaras"][0]
+    v.esperar("la consola ve la cámara 1", lambda: camara()["senal"], 30)
+    c = v.esperar("datos de conexión SRT", lambda: (x := camara()) and x["srt"].get("latencia", 0) > 0 and x["srt"].get("bytes", 0) > 0 and x, 15)
+    v.esperar("luz de la cámara 1", lambda: v.resumen()["camaras"] == [True, False, False, False], 20); v.foto("consola-con-camara")
+    v.clic("iPhones"); v.ver("Recibiendo"); v.foto("iphones-recibiendo"); env.wait(60)
+    v.esperar("aviso de cámara cortada", lambda: any("Cámara 1" in a["titulo"] for a in v.resumen()["avisos"]), 25); v.foto("camara-cortada")
+    v.clic("Consola"); return f"{c['formato']}, latencia {c['srt']['latencia']} ms"
+
+
 def srt(v):
     """Un iPhone de mentira: SRT con H.264 y AAC desde fuera, recibido y decodificado con el GStreamer de la imagen."""
+    if real(v): return srt_real(v)
     v.sh("rm -f /srv/videos/srt.mkv; cd /srv/videos && setsid runuser -u consola -- timeout 40 gst-launch-1.0 -e srtsrc uri='srt://:9001?mode=listener' num-buffers=2500 ! tsdemux name=d "
          "d. ! queue ! h264parse ! avdec_h264 ! videoconvert ! x264enc speed-preset=ultrafast ! h264parse ! matroskamux name=m ! filesink location=/srv/videos/srt.mkv d. ! queue ! aacparse ! m. >/tmp/srt.txt 2>&1 &")
     time.sleep(3)
@@ -288,7 +320,7 @@ def pantalla_1366():
         """Se detiene el navegador sin cerrarlo: el proceso sigue vivo, pero no dibuja."""
         a = v.sh("pgrep -o -u pantalla chromium"); v.sh("pkill -STOP -u pantalla chromium")
         v.esperar("reinicio por imagen congelada", lambda: (b := v.sh("pgrep -o -u pantalla chromium || true")) and b != a, 110, 3)
-        v.sh("test -e /run/os-streaming/sin-gpu"); v.ver("Consola de prueba", t=60)
+        v.sh("test -e /run/os-streaming/sin-gpu"); ver_consola(v, 60)
         assert v.sh("ps -u pantalla -o stat= | grep -c ^T || true") == "0", "quedaron procesos del navegador colgado"
         v.sh("ps -u pantalla -o args= | grep -q -- --disable-gpu")
     paso("detecta la imagen congelada y se recupera", congelada)
@@ -308,7 +340,7 @@ def persistencia():
     v.reiniciar()
     if not paso("reinicio con persistencia", v.listo): return registros(v)
     def recuerda():
-        v.ver("Consola de prueba"); e = v.orden("opciones"); assert (e["region"], e["zona"]) == ("es_MX", "America/Mexico_City"), e
+        ver_consola(v); e = v.orden("opciones"); assert (e["region"], e["zona"]) == ("es_MX", "America/Mexico_City"), e
         d = v.orden("discos"); assert (d["persistencia"], d["video"]["tipo"]) == ("usb", "persistente"), (d["persistencia"], d["video"])
         assert v.sh("stat -c %a%U /var/lib/os-streaming/consola") == "700consola"
     paso("recuerda los ajustes y no repite el asistente", recuerda)
@@ -348,7 +380,7 @@ def instalacion():
     for modo in ("uefi", "bios"):
         v = VM(f"instalado-{modo}", [a, b], uefi=modo == "uefi", seguro=modo == "uefi")
         if not paso(f"arranca del disco sin USB ({modo})", v.listo): registros(v); v.cerrar(); continue
-        paso(f"conserva la configuración ({modo})", lambda: (v.ver("Consola de prueba"), v.sh("grep -q OS-SISTEMA /proc/cmdline")) and v.orden("discos")["persistencia"] == "disco" or 1 / 0)
+        paso(f"conserva la configuración ({modo})", lambda: (ver_consola(v), v.sh("grep -q OS-SISTEMA /proc/cmdline")) and v.orden("discos")["persistencia"] == "disco" or 1 / 0)
         paso(f"el otro disco sigue intacto ({modo})", lambda: intacto(v, 1)); registros(v); paso(f"apagado ({modo})", v.apagar)
 
 
@@ -389,10 +421,10 @@ def actualizacion():
     paso("empezar a grabar cancela la actualización", interrumpida)
     def instalar():
         t = (poner(), tarea())[1]; assert not t["error"], t["error"]; v.reiniciar(); v.listo(); assert ranura() == "a", ranura() + " · " + estado_grub(v)
-        v.ver("Consola de prueba"); v.esperar("versión confirmada", lambda: v.sh("systemctl show -p Result,ActiveState,ExecMainExitTimestampMonotonic os-confirmar") and "pendiente=0" in v.sh("mkdir -p /tmp/s; mount -o ro /dev/disk/by-label/OS-USB-SIS /tmp/s 2>/dev/null || mount --bind /run/live/medium /tmp/s; cat /tmp/s/arranque/grubenv; umount /tmp/s"), 200, 5)
+        ver_consola(v); v.esperar("versión confirmada", lambda: v.sh("systemctl show -p Result,ActiveState,ExecMainExitTimestampMonotonic os-confirmar") and "pendiente=0" in v.sh("mkdir -p /tmp/s; mount -o ro /dev/disk/by-label/OS-USB-SIS /tmp/s 2>/dev/null || mount --bind /run/live/medium /tmp/s; cat /tmp/s/arranque/grubenv; umount /tmp/s"), 200, 5)
     if paso("actualiza, arranca la ranura nueva y la confirma", instalar):
         def volver():
-            r = v.orden("actualizacion_volver"); assert r.get("reiniciar") is True, r; v.reiniciar(); v.listo(); assert ranura() == "iso", ranura(); v.ver("Consola de prueba")
+            r = v.orden("actualizacion_volver"); assert r.get("reiniciar") is True, r; v.reiniciar(); v.listo(); assert ranura() == "iso", ranura(); ver_consola(v)
         paso("vuelve a la versión anterior a pedido", volver)
         def sola():
             t = (poner(), tarea())[1]; assert not t["error"], t["error"]

@@ -1,4 +1,4 @@
 # Consola que se integra en la imagen. Con REF vacío se usa la provisional (consola-prueba/).
 # REF debe ser un commit completo de 40 caracteres o una etiqueta: nunca una rama.
-REPO=brayanrojast/el-poderoso-obs
+REPO=brayanrojast/el-poderoso-obs-mac
 REF=

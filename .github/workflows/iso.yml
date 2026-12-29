@@ -20,7 +20,7 @@ jobs:
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
       - name: La etiqueta coincide con VERSION
         if: startsWith(github.ref, 'refs/tags/')
-        run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+        run: test "${GITHUB_REF_NAME%-colombia}" = "v$(cat VERSION)"   # v0.2.0 o v0.2.0-colombia
       - name: Consola en versión fija
         env: { LLAVE: "${{ secrets.CONSOLA_DEPLOY_KEY }}" }
         run: |
@@ -34,9 +34,11 @@ jobs:
           git init -q consola; git -C consola fetch -q --depth 1 "$url" "$REF"; git -C consola checkout -q FETCH_HEAD
           rm -f ~/.ssh/consola; test -x consola/iniciar-linux.sh; git -C consola rev-parse HEAD
       - name: Construir en Debian estable
-        env: { FIRMA_CLAVE: "${{ secrets.FIRMA_CLAVE }}" }
+        env:
+          FIRMA_CLAVE: "${{ secrets.FIRMA_CLAVE }}"
+          EDICION: "${{ inputs.edicion || (endsWith(github.ref_name, '-colombia') && 'colombia') || '' }}"
         run: |
-          docker run --rm --privileged -e FIRMA_CLAVE -e EDICION="${{ inputs.edicion }}" -e CONSOLA=/os/consola -e SALIDA=/os/salida -v "$PWD:/os" debian:trixie /os/live/construir.sh
+          docker run --rm --privileged -e FIRMA_CLAVE -e EDICION -e CONSOLA=/os/consola -e SALIDA=/os/salida -v "$PWD:/os" debian:trixie /os/live/construir.sh
           sudo chown -R "$USER" salida
       - uses: actions/upload-artifact@v4
         if: always()
@@ -63,4 +65,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - env: { GH_TOKEN: "${{ github.token }}", B: "${{ needs.construir.outputs.borrador }}" }
-        run: gh release edit "$B" --draft=false --tag "$GITHUB_REF_NAME" --title "OS $GITHUB_REF_NAME" --notes-file docs/notas-version.md --latest
+        run: |
+          case "$GITHUB_REF_NAME" in
+            *-colombia) gh release edit "$B" --draft=false --tag "$GITHUB_REF_NAME" --title "OS La poderosa Colombia ${GITHUB_REF_NAME%-colombia}" --notes-file docs/notas-colombia.md;;
+            *) gh release edit "$B" --draft=false --tag "$GITHUB_REF_NAME" --title "OS $GITHUB_REF_NAME" --notes-file docs/notas-version.md --latest;;
+          esac

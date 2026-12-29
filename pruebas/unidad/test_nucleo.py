@@ -14,6 +14,23 @@ def prohibido(*a, **k):
     raise AssertionError(f"orden real inesperada: {a}")
 
 
+class Salud(unittest.TestCase):
+    def test_503_tambien_dice_si_transmite(self):
+        import http.server
+        import threading
+
+        class P(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(503); self.end_headers(); self.wfile.write(b'{"transmitiendo":true,"grabando":false}')
+
+            def log_message(self, *_): pass
+        s = http.server.HTTPServer(("127.0.0.1", 0), P); threading.Thread(target=s.handle_request, daemon=True).start()
+        with mock.patch.object(comun, "SALUD", f"http://127.0.0.1:{s.server_port}/salud"), mock.patch.object(comun, "_archivo_creciendo", lambda: False):
+            a = comun.actividad()
+        s.server_close()
+        self.assertEqual((a["responde"], a["transmitiendo"], a["ocupada"]), (False, True, True))
+
+
 class Aislada(unittest.TestCase):
     def setUp(self):
         for m in (comun, actualizador, admin, discos, instalador, red, sistema):
