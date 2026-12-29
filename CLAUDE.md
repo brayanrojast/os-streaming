@@ -52,6 +52,8 @@ sistema no sabe si hay emisión y **no** permite actualizar ni instalar. Debe de
   de `requestAnimationFrame`: si la imagen se congela con el monitor encendido, se reinicia la pantalla sin gráfica (`/run/os-streaming/sin-gpu`).
 - **QEMU no prueba el camino con gráfica real**: sus tarjetas virtuales dibujan por CPU. Eso solo se comprueba en un PC.
 - GRUB: en BIOS hay que cargar `part_gpt` y `ext2` a mano; con Secure Boot, la fuente se pide por nombre y se quita `fs.lst`.
+- La 0.2.0 Colombia se publicó a mano desde su borrador con la etiqueta `colombia-v0.2.0`: una etiqueta `v*` lanzaría otra construcción.
+- Para la 0.2.1: fijar la consola en `78d74f7` o posterior (consulta la red una vez cada 6 s, no 16 por segundo) y el ajuste a 1366x768.
 - `gh release create --target` falla con 403 si los workflows cambiaron después de ese commit: no usarlo.
 - Las luces de cámara salen de contadores del firewall, sin depender de la consola.
 - El agente de pruebas entra por credenciales SMBIOS de QEMU: la ISO no lleva ninguna puerta de depuración.
