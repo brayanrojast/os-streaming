@@ -1,0 +1,64 @@
+name: ISO
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: iso, cancel-in-progress: false }
+jobs:
+  construir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions: { contents: write }
+    outputs: { borrador: "${{ steps.subir.outputs.borrador }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Espacio en disco
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+      - name: La etiqueta coincide con VERSION
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+      - name: Consola en versión fija
+        env: { LLAVE: "${{ secrets.CONSOLA_DEPLOY_KEY }}" }
+        run: |
+          . ./consola.fija
+          if [ -z "$REF" ]; then echo "Consola provisional"; cp -r consola-prueba consola; exit 0; fi
+          case "$REF" in main|master|HEAD|refs/heads/*) echo "REF debe ser un commit o etiqueta"; exit 1;; esac
+          mkdir -m 700 -p ~/.ssh
+          gh_llaves=$(curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .'); printf '%s\n' "$gh_llaves" > ~/.ssh/known_hosts
+          url="https://github.com/$REPO"
+          if [ -n "$LLAVE" ]; then install -m 600 /dev/null ~/.ssh/consola; printf '%s\n' "$LLAVE" > ~/.ssh/consola; export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/consola -o IdentitiesOnly=yes"; url="git@github.com:$REPO.git"; fi
+          git init -q consola; git -C consola fetch -q --depth 1 "$url" "$REF"; git -C consola checkout -q FETCH_HEAD
+          rm -f ~/.ssh/consola; test -x consola/iniciar-linux.sh; git -C consola rev-parse HEAD
+      - name: Construir en Debian estable
+        env: { FIRMA_CLAVE: "${{ secrets.FIRMA_CLAVE }}" }
+        run: |
+          docker run --rm --privileged -e FIRMA_CLAVE -e CONSOLA=/os/consola -e SALIDA=/os/salida -v "$PWD:/os" debian:trixie /os/live/construir.sh
+          sudo chown -R "$USER" salida
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: registro-construccion, path: salida/construccion.log, retention-days: 7, if-no-files-found: ignore }
+      - name: Subir a un borrador privado de Releases
+        id: subir
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(cat VERSION); B="borrador-$V-$GITHUB_RUN_ID"
+          gh release create "$B" --draft --target "$GITHUB_SHA" --title "OS $V (en pruebas)" --notes "Pruebas en curso." salida/os-streaming-"$V".*
+          echo "borrador=$B" >> "$GITHUB_OUTPUT"
+  probar:
+    needs: construir
+    permissions: { contents: write }
+    uses: ./.github/workflows/pruebas.yml
+    secrets: inherit
+    with: { borrador: "${{ needs.construir.outputs.borrador }}" }
+  publicar:
+    needs: [construir, probar]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: "${{ github.token }}", B: "${{ needs.construir.outputs.borrador }}" }
+        run: gh release edit "$B" --draft=false --tag "$GITHUB_REF_NAME" --title "OS $GITHUB_REF_NAME" --notes-file docs/notas-version.md --latest

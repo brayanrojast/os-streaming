@@ -1,0 +1,42 @@
+[Unit]
+Description=OS: consola de producción
+After=os-arranque.service os-codificador.service user@971.service nftables.service
+Wants=os-codificador.service user@971.service
+StartLimitIntervalSec=0
+
+[Service]
+User=consola
+WorkingDirectory=/opt/consola
+Environment=HOME=/var/lib/os-streaming/consola-hogar XDG_RUNTIME_DIR=/run/user/971
+Environment=OBS_DATOS=/var/lib/os-streaming/consola OBS_VIDEOS=/srv/videos
+Environment=GST_VA_ALL_DRIVERS=1 PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/run/os-codificador/codificador.env
+EnvironmentFile=-/run/os-streaming/entorno
+ExecStart=/opt/consola/iniciar-linux.sh
+Restart=always
+RestartSec=1
+# Al detenerse le da tiempo de cerrar bien la grabación
+KillMode=mixed
+TimeoutStopSec=20
+# Las claves de transmisión quedan con permisos 600
+UMask=0077
+# Si falta memoria, se cierra antes el navegador que la transmisión
+OOMScoreAdjust=-600
+CPUWeight=400
+IOWeight=400
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/os-streaming/consola /var/lib/os-streaming/consola-hogar /srv/videos
+InaccessiblePaths=-/home -/root -/run/os-streaming/admin.sock -/var/lib/NetworkManager
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+
+[Install]
+WantedBy=multi-user.target

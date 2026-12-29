@@ -4,3 +4,8 @@ capturas/
 __pycache__/
 *.iso
 *.pyc
+node_modules/
+package-lock.json
+.navegadores/
+salida/
+herramientas/interfaz-vps.sh

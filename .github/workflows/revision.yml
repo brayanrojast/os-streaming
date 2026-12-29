@@ -1,0 +1,47 @@
+name: Revisiones rápidas
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "revision-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  codigo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unitarias
+        run: python3 -W ignore -m unittest discover -s pruebas/unidad
+      - name: Guiones
+        run: shellcheck -S warning live/*.sh live/ganchos/* herramientas/*.sh sistema/usr/lib/os-streaming/*.sh consola-prueba/*.sh && shellcheck -s sh -S error sistema/usr/lib/live/boot/9999-os-streaming
+      - run: ls -l /dev/kvm; nproc; free -m
+  interfaz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -qy qrencode fonts-b612 && cd pruebas/interfaz && npm install --no-audit --no-fund && npx playwright install --with-deps --only-shell chromium
+      - run: node pruebas/interfaz/interfaz.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: capturas-interfaz, path: capturas/interfaz, retention-days: 7 }
+  debian:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: { image: "debian:trixie", options: --privileged }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Todos los paquetes existen y son compatibles entre sí
+        run: |
+          sed -i 's/^Components:.*/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
+          apt-get update -q
+          sed 's/#.*//' live/paquetes/*.list.chroot | xargs apt-get install --simulate --no-install-recommends linux-image-amd64 -y | tail -3
+      - name: Unidades, firewall y GRUB
+        run: |
+          apt-get install -qy --no-install-recommends systemd nftables grub-common iproute2 >/dev/null
+          cp -r sistema/etc/systemd/system/os-* /etc/systemd/system/; cp sistema/usr/lib/sysusers.d/* /usr/lib/sysusers.d/; cp -r sistema/usr/lib/os-streaming /usr/lib/
+          systemd-sysusers
+          systemd-analyze verify /etc/systemd/system/os-*.service 2>&1 | grep -E 'os-[a-z]+\.service' | grep -vE 'not executable|No such file|man page|Unit .* not found' && exit 1
+          nft -c -f sistema/etc/nftables.conf
+          { printf 'set etiqueta_sis=A\nset etiqueta_datos=B\nset base=iso\n'; cat live/grub/comun.cfg; } > /tmp/g.cfg; grub-script-check /tmp/g.cfg

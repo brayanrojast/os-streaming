@@ -1,9 +1,0 @@
-name: sonda
-on: workflow_dispatch
-permissions: { contents: read }
-jobs:
-  sonda:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - run: nproc; free -m; df -h / /mnt; ls -l /dev/kvm; grep -cE 'vmx|svm' /proc/cpuinfo; docker --version

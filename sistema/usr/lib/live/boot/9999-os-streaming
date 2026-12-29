@@ -1,0 +1,41 @@
+#!/bin/sh
+# OS: busca el sistema SOLO en el medio cuya etiqueta indica GRUB (live-media=/dev/disk/by-label/X).
+# El find_livefs original, si la USB tarda en aparecer, monta todos los discos para buscar;
+# montar un ext4 con el diario sucio escribe en él. Aquí ningún otro disco se monta jamás.
+# Además, si la etiqueta corresponde al disco entero (ISO grabada en USB) lo monta a través
+# de un loop de solo lectura: montarlo directo impediría usar otras particiones de esa USB.
+find_livefs ()
+{
+	etiqueta="${LIVE_MEDIA#/dev/disk/by-label/}"
+	if [ -z "${etiqueta}" ] || [ "${etiqueta}" = "${LIVE_MEDIA}" ]
+	then
+		return 1
+	fi
+	udevadm settle 2>/dev/null
+	for sysblock in /sys/block/*
+	do
+		case "${sysblock##*/}" in
+			loop*|ram*|fd*|zram*) continue ;;
+		esac
+		for dev in $(subdevices "${sysblock}")
+		do
+			nodo="$(sys2dev "${dev}")"
+			[ -b "${nodo}" ] || continue
+			[ "$(blkid -o value -s LABEL "${nodo}" 2>/dev/null)" = "${etiqueta}" ] || continue
+			tipo="$(get_fstype "${nodo}")"
+			is_supported_fs "${tipo}" || continue
+			if [ "${dev}" = "${sysblock}" ]
+			then
+				nodo="$(setup_loop "${nodo}" 0 readonly)"
+			fi
+			mount -t "${tipo}" -o ro,noatime "${nodo}" "${mountpoint}" || continue
+			if is_live_path "${mountpoint}"
+			then
+				echo "${mountpoint}"
+				return 0
+			fi
+			umount "${mountpoint}"
+		done
+	done
+	return 1
+}

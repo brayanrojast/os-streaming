@@ -1,0 +1,17 @@
+[Unit]
+Description=OS: acciones de administrador (lista cerrada)
+After=os-arranque.service nftables.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/lib/os-streaming/admin.py
+Restart=always
+RestartSec=1
+UMask=0077
+# Sin espacio de montaje propio: lo que monta (disco de grabación) debe verlo todo el sistema
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK
+MemoryMax=400M
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,33 @@
+[Unit]
+Description=OS: panel del sistema (solo 127.0.0.1:8801)
+After=os-arranque.service os-admin.service
+Wants=os-admin.service
+StartLimitIntervalSec=0
+
+[Service]
+User=panel
+ExecStart=/usr/bin/python3 -I /usr/lib/os-streaming/panel.py
+Restart=always
+RestartSec=1
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+MemoryMax=200M
+
+[Install]
+WantedBy=multi-user.target

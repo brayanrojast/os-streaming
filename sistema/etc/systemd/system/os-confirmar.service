@@ -1,0 +1,11 @@
+[Unit]
+Description=OS: confirmar que la versión arrancó bien (si no, GRUB vuelve a la anterior)
+After=os-consola.service os-panel.service os-pantalla.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/os-streaming/admin.py --confirmar
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

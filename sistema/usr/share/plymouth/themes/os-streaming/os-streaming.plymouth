@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=OS
+Description=Arranque de OS
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/os-streaming
+ScriptFile=/usr/share/plymouth/themes/os-streaming/os-streaming.script

@@ -1,0 +1,30 @@
+# Se puede repetir sobre un borrador ya construido, sin volver a construir la ISO.
+name: Pruebas en QEMU
+on:
+  workflow_call:
+    inputs: { borrador: { type: string, required: true } }
+  workflow_dispatch:
+    inputs:
+      borrador: { description: "Borrador de Releases a probar", type: string, required: true }
+      escenario: { description: "Uno solo, o vacío para todos", type: string, default: "" }
+permissions: { contents: write }
+jobs:
+  qemu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { escenario: [arranque-uefi, arranque-bios, persistencia, instalacion, actualizacion] }
+    steps:
+      - uses: actions/checkout@v4
+        if: ${{ !inputs.escenario || inputs.escenario == matrix.escenario }}
+      - if: ${{ !inputs.escenario || inputs.escenario == matrix.escenario }}
+        env: { GH_TOKEN: "${{ github.token }}", B: "${{ inputs.borrador }}", FIRMA_CLAVE: "${{ matrix.escenario == 'actualizacion' && secrets.FIRMA_CLAVE || '' }}" }
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null; sudo udevadm control --reload; sudo udevadm trigger --name-match=kvm || true
+          sudo apt-get update -q; sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-utils ovmf tesseract-ocr tesseract-ocr-spa python3-pil dosfstools mtools e2fsprogs srt-tools ffmpeg
+          mkdir iso; gh release download "$B" --dir iso; (cd iso; sha256sum -c *.sha256)
+          python3 pruebas/qemu/probar.py ${{ matrix.escenario }} iso/*.iso
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && (!inputs.escenario || inputs.escenario == matrix.escenario) }}
+        with: { name: "capturas-${{ matrix.escenario }}", path: capturas/qemu, retention-days: 14 }

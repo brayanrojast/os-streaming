@@ -1,0 +1,36 @@
+#!/bin/sh
+# Ajustes dentro del sistema, después de instalar paquetes y copiar sistema/
+set -e
+systemd-sysusers
+systemd-tmpfiles --create os-streaming.conf || true
+locale-gen
+printf 'LANG=es_CO.UTF-8\n' > /etc/default/locale
+printf 'XKBLAYOUT=latam\n' > /etc/default/keyboard
+
+# Nadie puede iniciar sesión: sin contraseñas (ni conocidas ni vacías) y sin terminales de texto
+for u in root consola pantalla panel; do passwd -l "$u" >/dev/null; done
+systemctl mask getty@.service serial-getty@.service autovt@.service console-getty.service \
+	ctrl-alt-del.target debug-shell.service systemd-firstboot.service
+# Nada duerme el equipo
+systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+# Las actualizaciones llegan como imagen firmada, no por apt
+systemctl mask apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service
+systemctl disable NetworkManager-wait-online.service e2scrub_all.timer fstrim.timer 2>/dev/null || true
+systemctl enable nftables.service NetworkManager.service systemd-timesyncd.service \
+	os-arranque.service os-admin.service os-panel.service os-codificador.service \
+	os-consola.service os-pantalla.service os-confirmar.service
+systemctl set-default multi-user.target
+systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
+
+plymouth-set-default-theme os-streaming
+update-initramfs -u -k all
+
+# Peso muerto: manuales y traducciones que no se ven
+find /usr/share/doc -type f ! -name 'copyright*' -delete
+find /usr/share/doc -type l ! -name 'copyright*' -delete
+rm -rf /usr/share/man/* /usr/share/info/* /usr/share/lintian /var/cache/apt/*.bin /var/lib/apt/lists/*
+find /usr/share/locale -mindepth 1 -maxdepth 1 ! -name 'es*' ! -name 'locale.alias' -exec rm -rf {} +
+find /usr/lib/python3 /usr/lib/os-streaming /opt/consola -name __pycache__ -prune -exec rm -rf {} +
+rm -f /etc/ssh/ssh_host_* /var/lib/NetworkManager/secret_key /var/lib/systemd/random-seed
+rm -f /etc/NetworkManager/system-connections/* /etc/machine-id
+: > /etc/machine-id

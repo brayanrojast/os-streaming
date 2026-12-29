@@ -1,0 +1,4 @@
+# Nunca reanudar desde (ni tocar) la swap de un disco interno
+RESUME=none
+COMPRESS=zstd
+MODULES=most

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Nombres fijos: los usan GRUB, el instalador y el actualizador
+set -e
+mv live/vmlinuz-* live/vmlinuz
+mv live/initrd.img-* live/initrd.img
+rm -f live/parameters

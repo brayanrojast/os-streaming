@@ -1,0 +1,14 @@
+[Unit]
+Description=OS: aplicar los ajustes guardados
+DefaultDependencies=yes
+After=systemd-tmpfiles-setup.service systemd-udev-settle.service
+Before=os-admin.service os-panel.service os-codificador.service os-consola.service os-pantalla.service systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 -I /usr/lib/os-streaming/admin.py --arranque
+TimeoutStartSec=30
+
+[Install]
+WantedBy=multi-user.target

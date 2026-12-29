@@ -1,0 +1,6 @@
+# Sesión local sin contraseña ni consola: solo sirve para que logind entregue la pantalla.
+auth     required pam_deny.so
+account  required pam_permit.so
+session  required pam_loginuid.so
+session  required pam_env.so
+session  required pam_systemd.so class=user type=wayland

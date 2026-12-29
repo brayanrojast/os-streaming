@@ -1,0 +1,10 @@
+enable os-*.service
+enable nftables.service
+enable NetworkManager.service
+enable systemd-timesyncd.service
+disable NetworkManager-wait-online.service
+disable ssh.service
+disable apt-daily.timer
+disable apt-daily-upgrade.timer
+disable e2scrub_all.timer
+disable fstrim.timer
