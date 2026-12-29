@@ -1,0 +1,6 @@
+secretos/
+trabajo/
+capturas/
+__pycache__/
+*.iso
+*.pyc
