@@ -25,6 +25,7 @@ sistema no sabe si hay emisión y **no** permite actualizar ni instalar. Debe de
 ## Ediciones y clave de YouTube
 - `ediciones/colombia`: solo colores del sistema (panel, logo, arranque). Las escenas, rótulos, mosca y cortinillas van en la consola
   (`--edicion colombia`). No duplicarlas aquí. Se arranca con `--puerto-srt 9001`: el firewall sigue abriendo solo 9001-9004.
+- `el-poderoso-obs-mac` es público desde el 2026-12-29: la deploy key (`CONSOLA_DEPLOY_KEY`) ya no hace falta.
 - De la consola se copian solo los archivos del commit fijado (nunca su carpeta: tiene claves y temporales sin seguimiento).
 - El 2026-12-29 el dueño autorizó publicar en este repositorio público una ISO con el código de la consola y el material de la edición Colombia.
   Ese día dio también 5 construcciones completas más, para esa edición (las 5 de la v0.1.0 están gastadas). Usadas: 0.
