@@ -6,6 +6,8 @@ set -euo pipefail
 RAIZ=$(cd "$(dirname "$0")/.." && pwd)
 CONSOLA=${CONSOLA:-$RAIZ/consola-prueba} SALIDA=${SALIDA:-$RAIZ/salida}
 V=$(cat "$RAIZ/VERSION") OBRA=/obra
+EDICION=${EDICION:-} E=$RAIZ/ediciones/${EDICION:-ninguna}   # vacío = edición normal
+[ -z "$EDICION" ] || [ -f "$E/colores.sed" ] || { echo "No existe la edición $EDICION" >&2; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -qy --no-install-recommends live-build librsvg2-bin openssl jq cpio xz-utils squashfs-tools xorriso ca-certificates fonts-b612
@@ -33,14 +35,20 @@ mkdir -p $I/opt/consola; cp -a "$CONSOLA/." $I/opt/consola/; rm -rf $I/opt/conso
 echo "$V" > $I/usr/lib/os-streaming/version
 cp "$RAIZ/actualizacion.pub" $I/usr/lib/os-streaming/actualizacion.pub
 
+if [ -n "$EDICION" ]; then
+	cat "$E/estilo.css" >> $I/usr/lib/os-streaming/web/estilo.css
+	sed -i -f "$E/colores.sed" $I/usr/lib/os-streaming/web/marca.svg $I/usr/share/plymouth/themes/os-streaming/os-streaming.script
+fi
+con_color() { if [ -n "$EDICION" ]; then sed -f "$E/colores.sed"; else cat; fi; }
+
 # Imágenes del arranque, a partir del mismo logo
 T=$I/usr/share/plymouth/themes/os-streaming; W=$I/usr/lib/os-streaming/web
 rsvg-convert -w 300 "$W/marca.svg" -o $T/marca.png
-luz() { printf '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"><circle cx="11" cy="11" r="%s" fill="%s"/><circle cx="11" cy="11" r="6" fill="%s"/></svg>' "$1" "$2" "$3" | rsvg-convert -o "$4"; }
+luz() { printf '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"><circle cx="11" cy="11" r="%s" fill="%s"/><circle cx="11" cy="11" r="6" fill="%s"/></svg>' "$1" "$2" "$3" | con_color | rsvg-convert -o "$4"; }
 luz 7 '#50544b' '#121312' $T/luz-apagada.png
 luz 10 '#6b4d1c' '#ffb43a' $T/luz-encendida.png
 { echo '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="768"><rect width="1024" height="768" fill="#1c1d1b"/><g transform="translate(362 289) scale(1.25)">'
-  sed -n '/<rect/,/<path/p' "$W/marca.svg"; echo '</g></svg>'; } > /tmp/arranque.svg
+  sed -n '/<rect/,/<path/p' "$W/marca.svg"; echo '</g></svg>'; } | con_color > /tmp/arranque.svg
 rsvg-convert /tmp/arranque.svg -o /tmp/arranque.png
 cp /tmp/arranque.png $I/usr/share/os-streaming/
 
@@ -54,7 +62,7 @@ if [ -n "${SOLO_PREPARAR:-}" ]; then grub-script-check config/bootloaders/grub-p
 lb build 2>&1 | tee "$SALIDA/construccion.log" | grep -E '^\[|^P:|^E:|^W:|rror' || true
 ISO=$(ls os-streaming-amd64.hybrid.iso)
 
-N="os-streaming-$V"
+N="os-streaming${EDICION:+-$EDICION}-$V"
 mv "$ISO" "$SALIDA/$N.iso"; cd "$SALIDA"
 "$RAIZ/live/revisar-imagen.sh" "$N.iso" "$OBRA/chroot"
 [ "$(stat -c %s "$N.iso")" -lt 2000000000 ] || { echo "La ISO supera el límite de 2 GB de Releases." >&2; exit 1; }

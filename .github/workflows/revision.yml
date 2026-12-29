@@ -46,5 +46,5 @@ jobs:
           nft -c -f sistema/etc/nftables.conf
           { printf 'set etiqueta_sis=A\nset etiqueta_datos=B\nset base=iso\n'; cat live/grub/comun.cfg; } > /tmp/g.cfg; grub-script-check /tmp/g.cfg
       - name: Preparación de la imagen, sin construirla
-        run: apt-get install -qy --no-install-recommends grub-common >/dev/null; touch /.dockerenv; SOLO_PREPARAR=1 live/construir.sh | tail -4
+        run: apt-get install -qy --no-install-recommends grub-common >/dev/null; touch /.dockerenv; SOLO_PREPARAR=1 live/construir.sh | tail -4; rm -rf /obra; EDICION=colombia SOLO_PREPARAR=1 live/construir.sh | tail -1
         shell: bash

@@ -3,6 +3,8 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      edicion: { description: "Edición (vacío = normal)", type: choice, options: ["", colombia], default: "" }
 permissions: { contents: read }
 concurrency: { group: iso, cancel-in-progress: false }
 jobs:
@@ -34,7 +36,7 @@ jobs:
       - name: Construir en Debian estable
         env: { FIRMA_CLAVE: "${{ secrets.FIRMA_CLAVE }}" }
         run: |
-          docker run --rm --privileged -e FIRMA_CLAVE -e CONSOLA=/os/consola -e SALIDA=/os/salida -v "$PWD:/os" debian:trixie /os/live/construir.sh
+          docker run --rm --privileged -e FIRMA_CLAVE -e EDICION="${{ inputs.edicion }}" -e CONSOLA=/os/consola -e SALIDA=/os/salida -v "$PWD:/os" debian:trixie /os/live/construir.sh
           sudo chown -R "$USER" salida
       - uses: actions/upload-artifact@v4
         if: always()
@@ -44,7 +46,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           V=$(cat VERSION); B="borrador-$V-$GITHUB_RUN_ID"
-          gh release create "$B" --draft --target "$GITHUB_SHA" --title "OS $V (en pruebas)" --notes "Pruebas en curso." salida/os-streaming-"$V".*
+          gh release create "$B" --draft --target "$GITHUB_SHA" --title "OS $V (en pruebas)" --notes "Pruebas en curso." salida/os-streaming-*
           echo "borrador=$B" >> "$GITHUB_OUTPUT"
   probar:
     needs: construir

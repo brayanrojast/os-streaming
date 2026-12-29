@@ -22,6 +22,13 @@ Lo es desde el 2026-12-29, a petición del dueño, para tener Actions gratis. Po
 (commit o etiqueta, nunca rama). Extensión pedida: `/salud` devuelve `{"transmitiendo":bool,"grabando":bool}`; si falta, el
 sistema no sabe si hay emisión y **no** permite actualizar ni instalar. Debe dejarse incrustar en un iframe de 127.0.0.1:8801.
 
+## Ediciones y clave de YouTube
+- `ediciones/colombia`: solo colores del sistema (panel, logo, arranque). Las escenas, rótulos, mosca y cortinillas van en la consola
+  (`--edicion colombia`, SRT desde UDP 9100: habrá que abrir esos puertos en vez de 9001-9004). No duplicarlas aquí.
+- Las imágenes, videos y nombres de esa edición no se suben a este repositorio público sin permiso expreso del dueño.
+- La clave de YouTube de prueba (`secretos/youtube.clave`) la comparte el otro Claude: preguntarle antes de cada uso y avisarle al terminar.
+  Se emite solo con `herramientas/probar-youtube.py`; nunca poner la clave en argumentos, registros ni GitHub.
+
 ## Decisiones
 - **Discos internos**: `sistema/usr/lib/live/boot/9999-os-streaming` sustituye `find_livefs`. El original monta todos los discos si
   la USB tarda, y montar un ext4 con el diario sucio escribe en él. La prueba usa un disco así y exige 0 escrituras.
