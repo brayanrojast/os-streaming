@@ -45,3 +45,6 @@ jobs:
           systemd-analyze verify /etc/systemd/system/os-*.service 2>&1 | grep -E 'os-[a-z]+\.service' | grep -vE 'not executable|No such file|man page|Unit .* not found' && exit 1
           nft -c -f sistema/etc/nftables.conf
           { printf 'set etiqueta_sis=A\nset etiqueta_datos=B\nset base=iso\n'; cat live/grub/comun.cfg; } > /tmp/g.cfg; grub-script-check /tmp/g.cfg
+      - name: Preparación de la imagen, sin construirla
+        run: apt-get install -qy --no-install-recommends grub-common >/dev/null; touch /.dockerenv; SOLO_PREPARAR=1 live/construir.sh | tail -4
+        shell: bash

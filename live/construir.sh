@@ -28,6 +28,7 @@ cp "$RAIZ"/live/ganchos/*.hook.* config/hooks/normal/; chmod +x config/hooks/nor
 
 I=config/includes.chroot_after_packages
 cp -a "$RAIZ/sistema/." $I/
+mkdir -p $I/usr/share/os-streaming   # git no guarda carpetas vacías
 mkdir -p $I/opt/consola; cp -a "$CONSOLA/." $I/opt/consola/; rm -rf $I/opt/consola/.git
 echo "$V" > $I/usr/lib/os-streaming/version
 cp "$RAIZ/actualizacion.pub" $I/usr/lib/os-streaming/actualizacion.pub
@@ -49,6 +50,7 @@ cp /tmp/arranque.png $I/usr/share/os-streaming/
 cp /tmp/arranque.png config/bootloaders/grub-pc/
 
 chown -R root:root config; find $I -type d -exec chmod 755 {} +; find $I -type f -exec chmod u=rwX,go=rX {} +
+if [ -n "${SOLO_PREPARAR:-}" ]; then grub-script-check config/bootloaders/grub-pc/grub.cfg; echo "Preparación correcta"; exit 0; fi
 lb build 2>&1 | tee "$SALIDA/construccion.log" | grep -E '^\[|^P:|^E:|^W:|rror' || true
 ISO=$(ls os-streaming-amd64.hybrid.iso)
 
