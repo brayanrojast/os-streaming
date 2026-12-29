@@ -275,8 +275,13 @@ def pantalla_1366():
     """La resolución exacta de los portátiles baratos, con la tarjeta virtio (la VGA de QEMU no la admite)."""
     v = VM("p1366", [usb(8)], res=(1366, 768))
     if not paso("arranque a 1366x768", v.listo): return registros(v)
+    if os.environ.get("PARCHE") == "true":     # ensayar pantalla.sh del repositorio en una ISO ya construida
+        import base64
+        b = base64.b64encode((pathlib.Path(__file__).resolve().parents[2] / "sistema/usr/lib/os-streaming/pantalla.sh").read_bytes()).decode()
+        v.sh(f"echo {b} | base64 -d > /usr/lib/os-streaming/pantalla.sh; systemctl restart os-pantalla; sleep 5"); print("  (pantalla.sh del repositorio)", flush=True)
     def responde():
         v.ver("español usas", t=60); time.sleep(12); n = viva(v, "tab"); assert n == 5, f"solo {n} imágenes distintas en 5 pulsaciones: la pantalla se congeló"
+        for _ in range(5): v.tecla("shift", "tab")     # vuelve a «Siguiente»
     paso("la imagen sigue al teclado", responde)
     paso("asistente completo a 1366x768", lambda: asistente(v))
     def congelada():
@@ -284,6 +289,8 @@ def pantalla_1366():
         a = v.sh("pgrep -o -u pantalla chromium"); v.sh("pkill -STOP -u pantalla chromium")
         v.esperar("reinicio por imagen congelada", lambda: (b := v.sh("pgrep -o -u pantalla chromium || true")) and b != a, 110, 3)
         v.sh("test -e /run/os-streaming/sin-gpu"); v.ver("Consola de prueba", t=60)
+        assert v.sh("ps -u pantalla -o stat= | grep -c ^T || true") == "0", "quedaron procesos del navegador colgado"
+        v.sh("ps -u pantalla -o args= | grep -q -- --disable-gpu")
     paso("detecta la imagen congelada y se recupera", congelada)
     registros(v); v.cerrar()
 

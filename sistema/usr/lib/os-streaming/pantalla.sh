@@ -1,6 +1,8 @@
 #!/bin/sh
 # Abre Cage. Sin GPU utilizable (o si la GPU falla dos veces seguidas) dibuja por CPU.
 set -u
+# Un navegador colgado sobrevive al reinicio del servicio (vive en su propia sesión) y se quedaría con la memoria
+pkill -KILL -u "$(id -u)" -f '^/usr/lib/chromium/' 2>/dev/null
 fallos=/run/pantalla-hogar/fallos
 n=$(cat "$fallos" 2>/dev/null || echo 0)
 gpu=no
