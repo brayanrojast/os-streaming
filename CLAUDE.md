@@ -1,0 +1,42 @@
+# OS: sistema para streamers
+
+Imagen Debian estable (trixie, amd64) que arranca directo en una consola de producción. Todo en español.
+La consola es OTRO proyecto: aquí solo va el sistema que la rodea. No escribir otro mezclador.
+
+## REGLA DE LA RAM (VPS compartido: 4 núcleos, 8 GB, servicios en producción y otro Claude)
+- Toda prueba, instalación grande, Chromium o compilación se corre con `herramientas/con-cuidado.sh ORDEN`.
+  Comprueba **antes** RAM disponible ≥ 2500 MB, carga de 1 min < 3 y ≥ 8 GB libres; usa
+  `flock /tmp/pruebas-pesadas.lock nice -n 15`; y detiene solo su propia prueba si quedan < 1000 MB.
+- Si sale con código 75 no se corre: seguir escribiendo código y reintentar a los 5 minutos.
+- Imprimir los valores no es comprobarlos: no lanzar pruebas fuera de ese guion.
+- La ISO y QEMU **nunca** en el VPS: van en GitHub Actions.
+- Trabajar solo en esta carpeta (máx. 3 GB). No tocar contenedores, puertos, bases de datos ni procesos ajenos. Nada de `docker prune`.
+
+## Repositorio público
+Lo es desde el 2026-12-29, a petición del dueño, para tener Actions gratis. Por tanto:
+- Nada privado en commits, registros, artefactos ni ISO. `secretos/` está ignorado y contiene la clave que firma las actualizaciones.
+- Una consola de un repositorio privado quedaría publicada dentro de la ISO: consultarlo antes de integrarla.
+
+## Contrato con la consola
+`./iniciar-linux.sh`, 127.0.0.1:8800, 200 en `GET /salud`, variables `OBS_DATOS` y `OBS_VIDEOS`. Se fija en `consola.fija`
+(commit o etiqueta, nunca rama). Extensión pedida: `/salud` devuelve `{"transmitiendo":bool,"grabando":bool}`; si falta, el
+sistema no sabe si hay emisión y **no** permite actualizar ni instalar. Debe dejarse incrustar en un iframe de 127.0.0.1:8801.
+
+## Decisiones
+- **Discos internos**: `sistema/usr/lib/live/boot/9999-os-streaming` sustituye `find_livefs`. El original monta todos los discos si
+  la USB tarda, y montar un ext4 con el diario sucio escribe en él. La prueba usa un disco así y exige 0 escrituras.
+- **La USB se monta por loop**: montar el disco entero impediría abrir la partición de persistencia de la misma memoria.
+- **Persistencia por carpetas** (estado, redes, videos), no de todo el sistema: así una actualización cambia la imagen completa.
+- **Etiquetas distintas** para USB (`OS-USB-SIS`, `OS-PERSIST`) y disco (`OS-SISTEMA`, `OS-DATOS`): nunca se mezclan.
+- **Actualizar** = ranuras a/b, manifiesto firmado con ed25519; GRUB vuelve solo a la anterior si la nueva no se confirma.
+- **Usuarios**: `consola` (971), `pantalla` (972, navegador), `panel` (973). Solo `panel` habla con `os-admin`, que tiene una lista cerrada.
+- Sin live-config: crearía un usuario con contraseña conocida.
+- **Codificador**: se codifica, decodifica y mira la imagen en cada arranque. `GST_VA_ALL_DRIVERS=1` porque GStreamer ignora por
+  defecto el controlador i965, el único que sirve para Haswell.
+- Una consola colgada (sin responder) **no** se reinicia sola: podría cortar una emisión en curso. Una que se cierra, sí.
+- Las luces de cámara salen de contadores del firewall, sin depender de la consola.
+- El agente de pruebas entra por credenciales SMBIOS de QEMU: la ISO no lleva ninguna puerta de depuración.
+
+## Comandos
+- Unitarias: `herramientas/con-cuidado.sh python3 -W ignore -m unittest discover -s pruebas/unidad`
+- ISO: `gh workflow run iso.yml` o etiqueta `v*`. Repetir solo las pruebas: `gh workflow run pruebas.yml -f borrador=... -f escenario=...`
