@@ -259,9 +259,10 @@ function iphones() {
     h("code", {}, `srt://${R.ip}:${9000 + n}`))));
   caja.append(h("div", { className: "fila" }, h("h1", { className: "crece" }, "Escanea un código con cada iPhone"),
     Object.entries(APPS).map(([k, t]) => h("button", { "aria-pressed": String(k === app), onclick: () => { app = k; abrir("iphones"); } }, t))), camaras,
-  h("p", { className: "tenue" }, app === "srt"
-    ? `En tu app elige SRT, modo «caller», dirección ${R.ip}, el puerto de la cámara (9001 a 9004), 250 ms de latencia, H.264 a 1280×720 y 30 cuadros.`
-    : `1. Instala ${APPS[app]} en el iPhone. 2. Conéctalo al mismo router, en 5 GHz. 3. Abre la cámara del iPhone, apunta al código y acepta la configuración. 4. Pulsa transmitir. Usa un código distinto por iPhone.`));
+  app === "srt"
+    ? h("p", { className: "tenue" }, `En tu app elige SRT, modo «caller», dirección ${R.ip}, el puerto de la cámara (9001 a 9004), 250 ms de latencia, H.264 a 1280×720 y 30 cuadros.`)
+    : h("ol", { className: "pasos" }, [`Instala ${APPS[app]} en cada iPhone.`, "Conéctalo al mismo router que este equipo, en 5 GHz.",
+      "Apunta al código con la cámara del iPhone y acepta la configuración.", "Pulsa transmitir. Usa un código distinto por iPhone."].map((t, i) => h("li", {}, h("b", {}, i + 1), t))));
   return caja;
 }
 

@@ -22,7 +22,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}", B: "${{ inputs.borrador }}", FIRMA_CLAVE: "${{ matrix.escenario == 'actualizacion' && secrets.FIRMA_CLAVE || '' }}" }
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null; sudo udevadm control --reload; sudo udevadm trigger --name-match=kvm || true
-          sudo apt-get update -q; sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-utils ovmf tesseract-ocr tesseract-ocr-spa python3-pil dosfstools mtools e2fsprogs srt-tools ffmpeg
+          sudo apt-get update -q; sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-utils ovmf tesseract-ocr tesseract-ocr-spa python3-pil gdisk dosfstools mtools e2fsprogs srt-tools ffmpeg
           mkdir iso; gh release download "$B" --dir iso; (cd iso; sha256sum -c *.sha256)
           python3 pruebas/qemu/probar.py ${{ matrix.escenario }} iso/*.iso
       - uses: actions/upload-artifact@v4

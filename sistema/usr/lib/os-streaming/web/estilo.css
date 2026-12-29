@@ -1,6 +1,5 @@
 @font-face { font-family: Tablero; src: local("B612"), local("B612 Regular"); font-weight: 400; }
 @font-face { font-family: Tablero; src: local("B612 Bold"); font-weight: 700; }
-@font-face { font-family: Cifras; src: local("B612 Mono"), local("B612 Mono Regular"); font-weight: 400; }
 :root {
   --chasis: #1c1d1b; --placa: #262825; --hueco: #121312; --canto: #3b3e38; --canto-alto: #50544b;
   --rotulo: #efece2; --tenue: #a9aa9f; --ambar: #ffb43a; --ambar-tinta: #1d1403;
@@ -16,7 +15,7 @@ h1 { font-size: 1.7rem; line-height: 1.2; font-weight: 700; text-wrap: balance; 
 h2 { font-size: 1.1rem; font-weight: 700; }
 p { max-width: 62ch; }
 .tenue { color: var(--tenue); }
-.cifra { font-family: Cifras, monospace; }
+.cifra { font-variant-numeric: tabular-nums; }
 
 /* Teclas: goma oscura que se enciende por dentro */
 button, select, input {
@@ -53,7 +52,7 @@ label.campo { display: grid; gap: .3rem; }
 .lampara.ambar i { background: var(--ambar); box-shadow: 0 0 9px var(--ambar); }
 .lampara.rojo i { background: var(--rojo); box-shadow: 0 0 9px var(--rojo); }
 .lampara.verde, .lampara.ambar, .lampara.rojo { color: var(--rotulo); }
-#hora { font: 1.05rem Cifras, monospace; }
+#hora { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 
 #avisos:empty { display: none; }
 #avisos { display: flex; align-items: center; gap: .8rem; padding: .4rem .9rem; background: #3a2c10; border-bottom: 1px solid #0b0c0b; font-size: .92rem; }
@@ -107,13 +106,16 @@ label.campo { display: grid; gap: .3rem; }
 .camara header { width: 100%; display: flex; justify-content: space-between; align-items: center; }
 .camara .qr { width: min(100%, 38vh); aspect-ratio: 1; background: #fff; border-radius: 6px; display: grid; place-items: center; color: #333; text-align: center; padding: .2rem; }
 .camara .qr img { width: 100%; height: 100%; image-rendering: pixelated; }
-.camara code { font: 1rem Cifras, monospace; user-select: text; }
+.camara code { font: 1.05rem Tablero, sans-serif; user-select: text; }
 .camara.viva { border-color: var(--verde); box-shadow: 0 0 18px -6px var(--verde); }
 
 dialog { background: var(--placa); color: var(--rotulo); border: 1px solid #0b0c0b; border-radius: 12px; padding: 1.5rem; width: min(38rem, 92vw); max-height: 90vh; margin: auto; box-shadow: inset 0 1px 0 var(--canto), 0 20px 60px #000c; }
 dialog::backdrop { background: #000a; }
 dialog form { display: grid; gap: 1rem; }
 progress { width: 100%; height: 1rem; accent-color: var(--ambar); }
-pre { background: var(--hueco); padding: .8rem; border-radius: 6px; overflow: auto; max-height: 50vh; font: .8rem/1.4 Cifras, monospace; white-space: pre-wrap; user-select: text; }
+pre { background: var(--hueco); padding: .8rem; border-radius: 6px; overflow: auto; max-height: 50vh; font: .8rem/1.4 "DejaVu Sans Mono", monospace; white-space: pre-wrap; user-select: text; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .volumen { width: 11rem; }
+.pasos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; padding: 0; list-style: none; color: var(--tenue); }
+.pasos b { color: var(--ambar); margin-right: .4rem; }
+.lista button[aria-pressed]:first-child, .lista .fila > button:last-child { min-width: 6rem; }
