@@ -80,10 +80,11 @@ class Servicios(unittest.TestCase):
     def test_socket_rechaza_otro_usuario(self):
         import socket
         with mock.patch.object(comun, "UID_PANEL", 99999), mock.patch.object(admin.struct, "unpack", lambda *_: (1, 1234, 1)):
-            s = socket.socket(socket.AF_UNIX); s.connect(os.environ["OS_SOCKET"]); s.sendall(b'{"orden":"red"}\n')
+            s = socket.socket(socket.AF_UNIX); s.connect(os.environ["OS_SOCKET"])
             try:
+                s.sendall(b'{"orden":"red"}\n')
                 self.assertEqual(s.recv(100), b"")
-            except ConnectionResetError:
+            except (ConnectionResetError, BrokenPipeError):   # también es un rechazo: cerró antes de leer
                 pass
             finally:
                 s.close()
