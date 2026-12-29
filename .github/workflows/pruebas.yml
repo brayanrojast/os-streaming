@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { escenario: [arranque-uefi, arranque-bios, persistencia, instalacion, actualizacion] }
+      matrix: { escenario: [pantalla-1366, arranque-uefi, arranque-bios, persistencia, instalacion, actualizacion] }
     steps:
       - uses: actions/checkout@v4
         if: ${{ !inputs.escenario || inputs.escenario == matrix.escenario }}

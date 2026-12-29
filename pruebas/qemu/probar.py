@@ -226,13 +226,41 @@ def arranque_bios():
     paso("asistente completo sin red", lambda: asistente(v))
     paso("avisa que no hay red", lambda: v.ver("Sin red") if len(v.resumen()["avisos"]) == 1 else [a["titulo"] for a in v.resumen()["avisos"]].index("Sin red") + 1)
     paso("graba sin internet", lambda: grabar(v))
-    paso("resolución 1366x768", lambda: v.sh("true") or str(next(m for p in v.orden("pantallas")["pantallas"] for m in p["modos"] if m["actual"])["ancho"]))
+    paso("resolución 1368x768", lambda: v.sh("true") or str(next(m for p in v.orden("pantallas")["pantallas"] for m in p["modos"] if m["actual"])["ancho"]))
     def vistas():
         for b, t in (("iPhones", "Conecta este equipo a la red"), ("Ajustes", "Cable de red"), ("Discos", "Linux Mint 22"), ("Sistema", "Codificador")):
             v.clic(b); v.ver(t); v.foto(llano(b))
     paso("recorrido por las pantallas", vistas)
     paso("disco interno intacto", lambda: intacto(v, 1))
     registros(v); paso("apagado limpio", v.apagar)
+
+
+def pantalla_1366():
+    """La resolución exacta de los portátiles baratos, con la tarjeta virtio (la VGA de QEMU no la admite)."""
+    v = VM("p1366", [usb(8)], res=(1366, 768))
+    if not paso("arranque a 1366x768", v.listo): return registros(v)
+    def responde():
+        v.ver("español usas", t=60); time.sleep(2); a = v.foto("antes").read_bytes()
+        v.sh("""cat > /tmp/teclas.py <<'X'
+import glob,os,select,struct,time
+f={os.open(e,os.O_RDONLY|os.O_NONBLOCK):e for e in glob.glob('/dev/input/event*')};n=[];t=time.time()+5
+while time.time()<t:
+    for d in select.select(list(f),[],[],.5)[0]:
+        b=os.read(d,2400)
+        for i in range(0,len(b),24):
+            _,_,k,c,x=struct.unpack('llHHi',b[i:i+24])
+            if k==1: n.append((f[d],c,x))
+open('/tmp/teclas','w').write(str(n))
+X
+setsid python3 /tmp/teclas.py >/dev/null 2>&1 &"""); time.sleep(1.5); v.tecla("ret"); time.sleep(6)
+        d = v.foto("despues").read_bytes()
+        print("  teclas en el núcleo:", v.sh("cat /tmp/teclas"), "· cambió la imagen:", a != d, flush=True)
+        print("  Cage:", v.sh("journalctl -b -u os-pantalla --no-pager | tail -25; ls -l /dev/dri; cat /sys/kernel/debug/dri/0/state 2>/dev/null | head -30", revisar=False)[-3500:], flush=True)
+        if a == d:
+            v.sh("chvt 2; sleep 1; chvt 1; sleep 3", revisar=False); v.foto("tras-cambiar-consola"); print("  tras cambiar de consola:", v.texto()[:200], flush=True)
+        assert a != d, "la pantalla no cambió al pulsar Enter"
+    paso("la pantalla responde al teclado", responde)
+    registros(v); v.cerrar()
 
 
 def crear_espacio(v):
@@ -351,6 +379,6 @@ def registros(v):
 
 
 print("KVM:", KVM, "· ISO:", ISO.stat().st_size, "bytes", flush=True)
-{"arranque-uefi": arranque_uefi, "arranque-bios": arranque_bios, "persistencia": persistencia, "instalacion": instalacion, "actualizacion": actualizacion}[sys.argv[1]]()
+{"pantalla-1366": pantalla_1366, "arranque-uefi": arranque_uefi, "arranque-bios": arranque_bios, "persistencia": persistencia, "instalacion": instalacion, "actualizacion": actualizacion}[sys.argv[1]]()
 mal = [n for ok, n in resultados if not ok]
 print(f"\n{sys.argv[1]}: {len(resultados) - len(mal)} de {len(resultados)} comprobaciones correctas"); sys.exit(bool(mal))

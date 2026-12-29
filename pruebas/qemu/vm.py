@@ -22,7 +22,7 @@ def llano(t):
 
 
 class VM:
-    def __init__(self, nombre, discos, uefi=False, seguro=False, red=True, res=(1366, 768), audio=False):
+    def __init__(self, nombre, discos, uefi=False, seguro=False, red=True, res=(1368, 768), audio=False):
         self.nombre, self.t = nombre, pathlib.Path(f"/tmp/vm-{nombre}")
         shutil.rmtree(self.t, ignore_errors=True); self.t.mkdir()
         CAPTURAS.mkdir(parents=True, exist_ok=True)
