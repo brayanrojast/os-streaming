@@ -28,7 +28,7 @@ sistema no sabe si hay emisión y **no** permite actualizar ni instalar. Debe de
 - `el-poderoso-obs-mac` es público desde el 2026-12-29: la deploy key (`CONSOLA_DEPLOY_KEY`) ya no hace falta.
 - De la consola se copian solo los archivos del commit fijado (nunca su carpeta: tiene claves y temporales sin seguimiento).
 - El 2026-12-29 el dueño autorizó publicar en este repositorio público una ISO con el código de la consola y el material de la edición Colombia.
-  Ese día dio también 5 construcciones completas más, para esa edición (las 5 de la v0.1.0 están gastadas). Usadas: 1.
+  Ese día dio también 5 construcciones completas más, para esa edición (las 5 de la v0.1.0 están gastadas). Usadas: 2.
 - La clave de YouTube de prueba (`secretos/youtube.clave`) la comparte el otro Claude: preguntarle antes de cada uso y avisarle al terminar.
   Se emite solo con `herramientas/probar-youtube.py`; nunca poner la clave en argumentos, registros ni GitHub.
 
@@ -41,6 +41,8 @@ sistema no sabe si hay emisión y **no** permite actualizar ni instalar. Debe de
 - **Actualizar** = ranuras a/b, manifiesto firmado con ed25519; GRUB vuelve solo a la anterior si la nueva no se confirma.
 - **Usuarios**: `consola` (971), `pantalla` (972, navegador), `panel` (973). Solo `panel` habla con `os-admin`, que tiene una lista cerrada.
 - Sin live-config: crearía un usuario con contraseña conocida.
+- **Un solo PipeWire**, el de `consola` (`ConditionUser` en las unidades de usuario). Antes la sesión de `pantalla` abría otro y, según
+  quién llegara primero, no había sonido (le pasa a la v0.1.0). El navegador entra por `/run/os-sonido/native`.
 - **Codificador**: se codifica, decodifica y mira la imagen en cada arranque. `GST_VA_ALL_DRIVERS=1` porque GStreamer ignora por
   defecto el controlador i965, el único que sirve para Haswell.
 - **Siempre 1080p30** (petición del dueño, 2026-12-29): OS elige el codificador, nunca baja la resolución; si el equipo va justo, avisa.

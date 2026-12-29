@@ -20,7 +20,7 @@ systemctl enable nftables.service NetworkManager.service systemd-timesyncd.servi
 	os-arranque.service os-admin.service os-panel.service os-codificador.service \
 	os-consola.service os-pantalla.service os-confirmar.service
 systemctl set-default multi-user.target
-systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
+systemctl --global enable pipewire.socket pipewire-pulse.socket pipewire-pulse.service wireplumber.service
 
 plymouth-set-default-theme os-streaming
 update-initramfs -u -k all

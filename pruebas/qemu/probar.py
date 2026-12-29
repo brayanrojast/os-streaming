@@ -12,7 +12,7 @@ def paso(nombre, f):
     try:
         r = f(); resultados.append((True, nombre)); print(f"ok     {nombre}" + (f" — {r}" if isinstance(r, str) else "") + f" ({time.time() - t:.0f}s)", flush=True)
         return True
-    except (AssertionError, RuntimeError, OSError, subprocess.SubprocessError, ValueError, KeyError) as e:
+    except Exception as e:     # un fallo de la propia prueba tampoco puede tapar las siguientes
         resultados.append((False, nombre)); print(f"FALLA  {nombre}: {type(e).__name__} {str(e)[:900]}", flush=True)
         return False
 
@@ -217,6 +217,12 @@ setsid python3 /tmp/dhcp.py >/tmp/dhcp.txt 2>&1 &""")
 
 
 def audio(v):
+    # Un solo servicio de sonido, y el navegador (otro usuario) puede usarlo: dos competirían por la tarjeta
+    v.esperar("un solo servicio de sonido", lambda: v.sh("ps -C wireplumber -o user= | tr -d ' \\n'") == "consola", 30, 2)
+    toca = "python3 -c \"import socket;socket.socket(socket.AF_UNIX).connect('/run/os-sonido/native')\""
+    como = lambda u: v.sh(f"runuser -u {u} -- sh -c {shlex.quote(toca)} 2>/dev/null; echo =$?", revisar=False).splitlines()[-1]
+    assert como("pantalla") == "=0", "el navegador no llega al sonido"
+    assert como("panel") != "=0", "el panel no debería llegar al sonido"
     a = v.esperar("dispositivos de audio", lambda: (x := v.orden("audio"))["salidas"] and x, 30, 2)
     s = a["salidas"][0]; assert "error" not in v.orden("audio_volumen", id=s["id"], volumen=37)
     assert v.orden("audio")["salidas"][0]["volumen"] == 37; return s["nombre"]
@@ -399,7 +405,8 @@ def actualizacion():
     v = VM("actualizar", [usb(32), mint(), {"tipo": "usb", "archivo": f}])
     if not paso("arranque", v.listo): return registros(v)
     paso("asistente", lambda: asistente(v)); paso("crear espacio y ranuras", lambda: crear_espacio(v)); v.reiniciar()
-    if not paso("reinicio", v.listo): return registros(v)
+    # Hasta que la consola responde, OS rechaza actualizar porque no sabe si hay una emisión
+    if not paso("reinicio", lambda: (v.listo(), ver_consola(v, 60))): return registros(v)
     ranura = lambda: v.orden("actualizacion")["ranura"]
     halladas = {}
     def buscar():
@@ -411,7 +418,8 @@ def actualizacion():
     poner = lambda a="os-streaming-0.9.1.manifiesto.json": v.orden("actualizacion_instalar", id=b["id"], archivo=a)
     def tarea():
         return v.esperar("fin de la tarea", lambda: not (t := v.orden("tarea"))["activa"] and t, 400, 2)
-    paso("no instala la alterada", lambda: (poner("os-streaming-0.9.2.manifiesto.json"), "firma" in (tarea()["error"] or "") or 1 / 0))
+    def rechazada(e): assert e and "firma" in e, f"motivo inesperado: {e}"
+    paso("no instala la alterada", lambda: (poner("os-streaming-0.9.2.manifiesto.json"), rechazada(tarea()["error"])))
     def ocupada():
         v.sh("setsid runuser -u consola -- sh -c 'while :; do date >> /srv/videos/grabando.mkv; sleep 1; done' >/dev/null 2>&1 &"); time.sleep(3)
         poner(); e = tarea()["error"]; assert e and "en curso" in e, e; assert ranura() == "iso"

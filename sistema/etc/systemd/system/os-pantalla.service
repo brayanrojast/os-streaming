@@ -17,7 +17,7 @@ StandardOutput=journal
 StandardError=journal
 UtmpIdentifier=tty1
 UtmpMode=user
-Environment=HOME=/run/pantalla-hogar XDG_SESSION_TYPE=wayland
+Environment=HOME=/run/pantalla-hogar XDG_SESSION_TYPE=wayland PULSE_SERVER=unix:/run/os-sonido/native
 EnvironmentFile=-/run/os-streaming/entorno
 EnvironmentFile=-/run/os-streaming/teclado
 ExecStart=/usr/lib/os-streaming/pantalla.sh
