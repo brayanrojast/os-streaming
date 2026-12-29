@@ -30,7 +30,8 @@ class VM:
         cred = lambda k, v: f"io.systemd.credential.binary:{k}={base64.b64encode(v.encode()).decode()}"
         orden = ["qemu-system-x86_64", "-machine", f"q35,smbios-entry-point-type=64,smm={'on' if seguro else 'off'},accel={'kvm' if KVM else 'tcg'}",
                  "-cpu", "host" if KVM else "max", "-m", "4096", "-smp", "2", "-display", "none", "-vga", "none",
-                 "-device", f"VGA,edid=on,xres={res[0]},yres={res[1]},vgamem_mb=32", "-device", "qemu-xhci,id=x", "-device", "usb-tablet,bus=x.0", "-device", "usb-kbd,bus=x.0",
+                 # La VGA de QEMU recorta el ancho a múltiplos de 8 y a 1366 deja la imagen inclinada
+                 "-device", f"virtio-vga,edid=on,xres={res[0]},yres={res[1]}" if res[0] % 8 else f"VGA,edid=on,xres={res[0]},yres={res[1]},vgamem_mb=32", "-device", "qemu-xhci,id=x", "-device", "usb-tablet,bus=x.0", "-device", "usb-kbd,bus=x.0",
                  "-qmp", f"unix:{self.t}/qmp,server=on,wait=off", "-serial", f"file:{self.t}/serie.txt",
                  "-device", "virtio-serial-pci", "-chardev", f"socket,id=ag,path={self.t}/ag,server=on,wait=off", "-device", "virtserialport,chardev=ag,name=os.prueba"]
         for i, (k, v) in enumerate((("agente", (AQUI / "agente.py").read_text()), ("systemd.extra-unit.prueba.service", UNIDAD),

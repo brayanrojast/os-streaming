@@ -48,11 +48,11 @@ def mirar_arranque(v):
         if b == previa: r.unlink(); v.fotos -= 1
         else:
             previa = b; vistos += 1
-            if vistos % 3 == 1: texto += " " + v.texto(r)
+            texto += " " + re.sub(r"bdsdxe: (loading|starting|failed)", "", v.texto(r))   # eso lo escribe el firmware de QEMU
         time.sleep(0.7)
     for _ in range(6):
         r = v.foto("arranque-fin"); texto += " " + v.texto(r); time.sleep(1.5)
-    malas = [m for m in ("debian", "linux", "systemd", "kernel", "initramfs", "loading", "started", "failed", "login", "begin:") if m in texto]
+    malas = [m for m in ("debian", "linux", "systemd", "kernel", "initramfs", "loading", "started", "failed", "login", "begin:", "error", "prohibited") if m in texto]
     assert not malas, f"se vio texto técnico durante el arranque: {malas}"
     return f"{vistos} imágenes distintas, sin texto técnico"
 
@@ -108,7 +108,7 @@ setsid python3 /tmp/oye.py >/dev/null 2>&1 &""")
         except OSError:
             d = b""
         assert not d, f"el puerto TCP {p} respondió desde fuera"
-    v.sh("pkill -f http.server")
+    v.sh("pkill -f '[h]ttp.server'")
     # Usuarios y permisos
     v.sh("! ls /usr/sbin/sshd /usr/bin/sudo 2>/dev/null"); assert v.sh("awk -F: '$2 !~ /^[!*]/' /etc/shadow | wc -l") == "0"
     ps = {l.split()[0] for l in v.sh("ps -eo user:20,args | grep -E 'chromium|cage|servidor.py|panel.py' | grep -v grep").splitlines()}
@@ -321,11 +321,11 @@ def actualizacion():
     def ocupada():
         v.sh("setsid runuser -u consola -- sh -c 'while :; do date >> /srv/videos/grabando.mkv; sleep 1; done' >/dev/null 2>&1 &"); time.sleep(3)
         poner(); e = tarea()["error"]; assert e and "en curso" in e, e; assert ranura() == "iso"
-        v.sh("pkill -f grabando.mkv; sleep 1; rm /srv/videos/grabando.mkv")
+        v.sh("pkill -f '[d]ate >>'; sleep 1; rm /srv/videos/grabando.mkv")
     paso("no se instala mientras se graba", ocupada)
     def interrumpida():
         poner(); time.sleep(1.5); v.sh("setsid runuser -u consola -- sh -c 'while :; do date >> /srv/videos/grabando.mkv; sleep 1; done' >/dev/null 2>&1 &")
-        e = tarea()["error"]; v.sh("pkill -f grabando.mkv; sleep 1; rm /srv/videos/grabando.mkv"); assert e and ("canceló" in e or "en curso" in e), e
+        e = tarea()["error"]; v.sh("pkill -f '[d]ate >>'; sleep 1; rm /srv/videos/grabando.mkv"); assert e and ("canceló" in e or "en curso" in e), e
     paso("empezar a grabar cancela la actualización", interrumpida)
     def instalar():
         t = (poner(), tarea())[1]; assert not t["error"], t["error"]; v.reiniciar(); v.listo(); assert ranura() == "a", ranura()

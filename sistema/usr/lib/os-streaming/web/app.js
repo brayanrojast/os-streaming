@@ -244,7 +244,7 @@ async function asistente(n) {
 
 // ---------------------------------------------------------------- iPhones
 let app = "larix";
-const APPS = { larix: "Larix Broadcaster", moblin: "Moblin", srt: "Otra app (solo dirección)" };
+const APPS = { larix: "Larix Broadcaster", moblin: "Moblin", srt: "Mavis u otra app" };
 function iphones() {
   const caja = h("div", { className: "iphones" });
   if (!R.ip) {

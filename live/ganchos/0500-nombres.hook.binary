@@ -4,3 +4,6 @@ set -e
 mv live/vmlinuz-* live/vmlinuz
 mv live/initrd.img-* live/initrd.img
 rm -f live/parameters
+# GRUB busca la fuente por nombre en esta carpeta; y sin fs.lst no intenta cargar módulos sin firmar, que llenan la pantalla de errores
+mkdir -p boot/grub/fonts; cp boot/grub/unicode.pf2 boot/grub/fonts/unicode.pf2
+rm -f boot/grub/x86_64-efi/fs.lst

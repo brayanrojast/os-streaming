@@ -107,7 +107,7 @@ def instalar(d, avance):
         ejecutar("grub-install", "--target=i386-pc", f"--boot-directory={raiz}/arranque", "--no-floppy", disco,
                  tiempo=180)
         comun.escribir(grub / "grub.cfg", (COMPARTIDO / "grub-disco.cfg").read_text(), 0o644)
-        shutil.copy("/usr/share/grub/unicode.pf2", grub / "unicode.pf2")
+        (grub / "fonts").mkdir(exist_ok=True); shutil.copy("/usr/share/grub/unicode.pf2", grub / "fonts" / "unicode.pf2")
         shutil.copy(COMPARTIDO / "arranque.png", grub / "arranque.png")
         esp = raiz / "esp"
         esp.mkdir()
